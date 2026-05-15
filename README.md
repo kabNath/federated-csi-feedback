@@ -5,7 +5,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![PyTorch 2.0+](https://img.shields.io/badge/pytorch-2.0+-orange.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-16%2F16%20passing-brightgreen)](tests/)
+[![tests](https://github.com/kabNath/federated-csi-feedback/actions/workflows/tests.yml/badge.svg)](https://github.com/kabNath/federated-csi-feedback/actions/workflows/tests.yml)
 
 An end-to-end implementation of an autoencoder-based CSI feedback pipeline,
 trained with FedAvg across heterogeneous clients. Targets the 3GPP Release 18
