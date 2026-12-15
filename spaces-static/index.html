@@ -154,7 +154,11 @@
   </div>
 </div>
 
-<script src="ort/ort.wasm.min.js"></script>
+<!-- onnxruntime-web 1.20.1, vendored from npm and shipped IN this payload.
+     runtime-boot.js checks every asset before touching the runtime: this
+     Space once deployed without its ort/ directory and said only
+     "onnxruntime-web did not load". -->
+<script src="runtime-boot.js"></script>
 <script>
 const REGIMES = ["centralised","federated-iid","federated-noniid","local"];
 const A = 16, D = 16, CODE = 64;
@@ -165,8 +169,13 @@ const setStatus = (m, e) => { el("status").textContent = m; el("status").classNa
 
 async function boot() {
   try {
-    if (typeof ort === "undefined") throw new Error("onnxruntime-web did not load");
-    ort.env.wasm.wasmPaths = new URL("ort/", document.baseURI).href;
+    const assets = ["csi_samples.json", "csi_samples.f32", "reference_metrics.json"];
+    for (const r of REGIMES) assets.push(`${r}_encoder.onnx`, `${r}_decoder.onnx`);
+    const {ort: rt, source, warnings} = await OrtBoot.boot({
+      extraAssets: assets,
+      onProgress: (m) => setStatus(m),
+    });
+    window.ort = rt;
     ort.env.wasm.numThreads = 1;
 
     META = await (await fetch("csi_samples.json")).json();
@@ -188,7 +197,8 @@ async function boot() {
 
     ready = true;
     const n = META.shape[0];
-    setStatus(`ready — 8 models (4 encoders + 4 decoders) and ${n} channel samples in this browser`);
+    setStatus(`ready — 8 models (4 encoders + 4 decoders) and ${n} channel samples in this browser` +
+      ` · runtime ${source}` + (warnings.length ? ` · note: ${warnings.join("; ")}` : ""));
     refresh();
   } catch (e) { setStatus("could not start: " + e.message, true); }
 }
