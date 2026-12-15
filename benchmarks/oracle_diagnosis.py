@@ -37,10 +37,10 @@ import numpy as np
 import torch
 from torch.utils.data import ConcatDataset, DataLoader
 
-from src.dataset import (CSIDatasetConfig, make_client_datasets,
+from fedcsi.dataset import (CSIDatasetConfig, make_client_datasets,
                          make_iid_clients_from_pool, make_test_dataset)
-from src.csinet import CsiNet, nmse_db, cosine_similarity
-from src.federated import federated_train, centralised_train
+from fedcsi.csinet import CsiNet, nmse_db, cosine_similarity
+from fedcsi.federated import federated_train, centralised_train
 
 NUM_CLIENTS, SPC, BATCH = 5, 300, 32
 NUM_ROUNDS, LOCAL_EPOCHS = 25, 2

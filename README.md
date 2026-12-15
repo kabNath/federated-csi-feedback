@@ -195,15 +195,19 @@ above (8×) is `2 × Nt × Nc_trunc / code_dim = 512 / 64`.
 
 ```
 federated-csi-feedback/
-├── src/
+├── fedcsi/                    # installable package (import fedcsi)
 │   ├── channel.py             # MIMO channel + angular-delay transform
 │   ├── dataset.py             # PyTorch dataset + non-IID partitioning
 │   ├── csinet.py              # CsiNet autoencoder + NMSE / cosine metrics
-│   └── federated.py           # FedAvg, centralised, local-only training
+│   ├── federated.py           # FedAvg, centralised, local-only training
+│   └── cli.py                 # fedcsi info / train / eval
 ├── benchmarks/
-│   └── compare.py             # End-to-end 4-way comparison + plots
+│   ├── compare.py             # End-to-end 4-way comparison + plots
+│   └── oracle_diagnosis.py    # Centralised-reference anomaly diagnosis
 ├── tests/
-│   └── test_all.py            # 16 unit tests, all passing
+│   ├── test_all.py            # Core unit tests
+│   ├── test_iid_partition.py  # IID control partitioning
+│   └── test_cli.py            # CLI contract + checkpoint round-trip
 └── docs/
     ├── comparison.png
     └── learning_curves.png
@@ -216,7 +220,7 @@ federated-csi-feedback/
 ```bash
 git clone https://github.com/kabNath/federated-csi-feedback.git
 cd federated-csi-feedback
-pip install -r requirements.txt
+pip install -e ".[dev]"
 
 # Run the test suite (fast, ~1 min on CPU)
 pytest tests/ -v
@@ -228,11 +232,53 @@ python -m benchmarks.compare
 The benchmark generates `docs/comparison.png` and `docs/learning_curves.png`
 from scratch. Reproducibility is via a fixed seed in `compare.py`.
 
+### Command-line interface
+
+Installing the package puts three commands on `PATH`:
+
+```bash
+fedcsi info                      # environment, model geometry, scenarios
+fedcsi train --regime <regime>   # train, checkpoint, write metrics JSON
+fedcsi eval --checkpoint <path>  # re-evaluate a saved checkpoint
+fedcsi-compare                   # benchmarks/compare.py
+fedcsi-diagnose                  # benchmarks/oracle_diagnosis.py
+```
+
+`--regime` is one of `centralised`, `local`, `federated-iid`,
+`federated-noniid`. A short run, useful for checking the install:
+
+```bash
+fedcsi train --regime federated-noniid \
+  --num-clients 2 --samples-per-client 40 \
+  --rounds 2 --local-epochs 1 --test-samples 60 \
+  --out-dir checkpoints --tag quickcheck
+fedcsi eval --checkpoint checkpoints/quickcheck.pt --test-samples 60
+```
+
+`train` writes two files per run: `<tag>.pt`, a self-describing checkpoint
+carrying the model and dataset configuration, the regime and the seed; and
+`<tag>_metrics.json`, carrying the full per-round history plus the Python and
+PyTorch versions the run used. `eval` rebuilds the model from the checkpoint
+alone, so it needs none of the original training arguments.
+
+Two notes on reading the numbers. NMSE and cosine similarity are averaged over
+batches, matching `benchmarks/compare.py` so CLI output stays comparable with
+the results table above; because a batch-averaged mean is not a sample-averaged
+one, hold `--batch-size` fixed when comparing runs. For `--regime local` the
+reported metric is the mean over the K independently trained client models,
+while the saved checkpoint is client 0 — the metric describes the regime, the
+checkpoint is one sample from it.
+
+Short runs like the one above are install checks, not results: at 2 clients and
+2 rounds the autoencoder has not converged, and the NMSE it prints says nothing
+about the regimes' relative performance. The table above comes from
+`benchmarks/compare.py` at its published settings.
+
 ---
 
 ## Channel scenarios
 
-Five scenarios are configured in `src/dataset.py`:
+Five scenarios are configured in `fedcsi/dataset.py`:
 
 | Name                    | Angular spread (°) | RMS delay spread | Paths |
 |-------------------------|------------------:|-----------------:|------:|

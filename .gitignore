@@ -36,3 +36,10 @@ dist/
 .env
 .env.local
 *.key
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+checkpoints/
+ci-checkpoints/
