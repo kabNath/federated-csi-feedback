@@ -97,18 +97,42 @@ Three observations:
    variable. Note the scope: five clients, equal dataset sizes, scenarios that
    differ in spread but share a generative model. This is mild heterogeneity,
    not the pathological label-skew that FL papers usually mean.
-3. **Both FedAvg arms beat the centralised oracle (-2.45 / -2.54 vs -2.08 dB),
-   and this is still unexplained.** It is not the IID confound — it survives the
-   corrected control. Two candidate explanations, neither tested: periodic
-   averaging acting as regularisation, or "equal total client-epochs" not being
-   a fair equalisation in optimisation terms (five models × 2 epochs then
-   averaged behaves differently from one model × 50 epochs at the same learning
-   rate). **Do not cite this as a result until it is explained and repeated
-   across seeds.** An oracle that loses to the method it is supposed to bound
-   usually means the oracle is misconfigured.
+3. **FedAvg beating the centralised oracle was a learning-rate artifact.**
+   Investigated on 2026-12-15 with `benchmarks/oracle_diagnosis.py`: three
+   seeds, two compute budgets, four learning rates, two weight decays. The
+   centralised arm had been run at `lr = 1e-3`, which is under-tuned for pooled
+   training. At `lr = 3e-3` it reaches **−3.355 ± 0.183 dB** against FedAvg's
+   **−2.023 ± 0.671 dB** over the same three seeds — the oracle recovers the
+   lead by **1.33 dB**.
 
-All numbers above are **a single seed (42)**. Multi-seed runs remain the first
-roadmap item, and point 3 in particular cannot be interpreted without them.
+   The first hypothesis was wrong, and in the opposite direction. "Equal total
+   client-epochs" does give the centralised arm ~4.7× more sequential Adam
+   steps than any one FedAvg client path, but cutting it to a step-matched
+   11 epochs makes it *much* worse (−1.65 dB at the same best LR). It was never
+   under-trained; it was under-tuned.
+
+**Read point 3 as exploratory, not settled.** Three things stop it being a
+result:
+
+   - **Three seeds.** FedAvg's own spread over them is ±0.671 dB, wider than
+     several of the gaps being discussed. The single-seed −2.54 dB in the table
+     above sits on the favourable side of that distribution.
+   - **The centralised learning rate was selected on the test set.** That is the
+     same bias this project criticises elsewhere, reproduced here: sweeping four
+     LRs and reporting the best one makes −3.355 dB optimistic by an unknown
+     amount.
+   - **FedAvg was not tuned at all** — it ran at the fixed `lr = 1e-3`
+     throughout. So the comparison is now unfair in the *other* direction.
+
+   A defensible comparison needs both arms tuned on an independent validation
+   split and repeated over enough seeds to separate the effect from ±0.671 dB.
+   Until then the honest statement is narrow: **the published claim that FedAvg
+   beats pooled training does not survive a modest learning-rate sweep, and
+   should not be repeated.**
+
+Every number in the main table is **a single seed (42)**; the oracle
+investigation uses three. Multi-seed runs with fair hyperparameter selection
+remain the first roadmap item.
 
 ### Honest caveats
 
