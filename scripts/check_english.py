@@ -16,6 +16,14 @@ Detection is deliberately conservative: accented characters that English does
 not use, plus a list of French function words that have no English homograph.
 "Plus", "sur", "son", "pain", "chat", "coin" and friends are excluded because
 they are also English words or common identifiers.
+
+Two escape hatches, both narrow:
+
+* This file is never scanned. It has to spell out the very patterns it looks
+  for, so scanning it made the gate fail on itself on every run.
+* A line carrying the marker ``lang-gate: ignore`` is skipped. Use it for the
+  rare line that must carry a French string — a test fixture, a quoted
+  citation — and say why in the same comment.
 """
 from __future__ import annotations
 
@@ -43,11 +51,28 @@ ALLOW = re.compile(
 TEXT_SUFFIXES = {".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".cfg",
                  ".cu", ".cuh", ".c", ".h", ".cpp", ".sh", ".ipynb"}
 
+# Per-line opt-out, for the rare line that must carry a French string.
+PRAGMA = "lang-gate: ignore"
+
+# This checker is excluded from its own scan: it has to spell out the patterns
+# it searches for, so including it made every run fail on this file alone.
+SELF = Path(__file__).resolve()
+
 
 def tracked_files() -> list[Path]:
     out = subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout
-    return [Path(p) for p in out.split("\n")
-            if p and Path(p).suffix in TEXT_SUFFIXES]
+    files = []
+    for p in out.split("\n"):
+        if not p or Path(p).suffix not in TEXT_SUFFIXES:
+            continue
+        path = Path(p)
+        try:
+            if path.resolve() == SELF:
+                continue
+        except OSError:
+            pass
+        files.append(path)
+    return files
 
 
 def notebook_text(path: Path) -> list[tuple[int, str]]:
@@ -74,6 +99,8 @@ def scan(path: Path) -> list[str]:
         except Exception:
             return []
     for where, line in items:
+        if PRAGMA in line:
+            continue
         stripped = ALLOW.sub("", line)
         if ACCENTS.search(stripped):
             hits.append(f"{path}:{where}: accented character — {line.strip()[:80]}")
