@@ -69,7 +69,25 @@ python -m benchmarks.oracle_diagnosis --seeds 3
     **Requires explicit authorisation:** PyPI, public Hugging Face assets,
     repository visibility changes, paid deployment.
 
-    ## 10. Blockers
+    ## Release acceptance criteria — language
+
+English is the default language of every public-facing and technical artifact
+in this repository: source and comments, docstrings, README, technical
+documentation, research reports, experimental protocols, benchmark reports,
+tables, figures, notebooks, model cards, interfaces, Hugging Face assets,
+commit messages, pull requests, changelogs, release notes, and installation
+and deployment guides.
+
+**Gate, run before tagging:**
+
+```bash
+python scripts/check_english.py --commits     # must print PASS
+```
+
+Audited 2026-12-15: **no French prose found** in any tracked file or in this
+branch's commit messages. Git history is not rewritten to change its language.
+
+## 10. Blockers
 
     | item | blocks? |
 |---|---|
