@@ -1,0 +1,169 @@
+{
+ "per_scenario": {
+  "urban_micro_tight": {
+   "centralised": {
+    "nmse_db": -5.6613,
+    "cosine": 0.8373
+   },
+   "federated-iid": {
+    "nmse_db": -5.5403,
+    "cosine": 0.8301
+   },
+   "federated-noniid": {
+    "nmse_db": -5.5908,
+    "cosine": 0.8342
+   },
+   "local": {
+    "nmse_db": -2.4563,
+    "cosine": 0.641
+   }
+  },
+  "urban_macro_medium": {
+   "centralised": {
+    "nmse_db": -2.4074,
+    "cosine": 0.6018
+   },
+   "federated-iid": {
+    "nmse_db": -2.4534,
+    "cosine": 0.6055
+   },
+   "federated-noniid": {
+    "nmse_db": -2.5599,
+    "cosine": 0.6149
+   },
+   "local": {
+    "nmse_db": -0.5668,
+    "cosine": 0.3616
+   }
+  },
+  "suburban_wide": {
+   "centralised": {
+    "nmse_db": -1.4494,
+    "cosine": 0.5175
+   },
+   "federated-iid": {
+    "nmse_db": -1.5428,
+    "cosine": 0.5287
+   },
+   "federated-noniid": {
+    "nmse_db": -1.601,
+    "cosine": 0.5345
+   },
+   "local": {
+    "nmse_db": -0.1227,
+    "cosine": 0.266
+   }
+  },
+  "long_delay": {
+   "centralised": {
+    "nmse_db": -2.0533,
+    "cosine": 0.6018
+   },
+   "federated-iid": {
+    "nmse_db": -2.2027,
+    "cosine": 0.6212
+   },
+   "federated-noniid": {
+    "nmse_db": -2.1721,
+    "cosine": 0.6162
+   },
+   "local": {
+    "nmse_db": -0.5248,
+    "cosine": 0.36
+   }
+  },
+  "wide_angle_short": {
+   "centralised": {
+    "nmse_db": -2.8819,
+    "cosine": 0.6606
+   },
+   "federated-iid": {
+    "nmse_db": -2.9169,
+    "cosine": 0.6693
+   },
+   "federated-noniid": {
+    "nmse_db": -3.0203,
+    "cosine": 0.6748
+   },
+   "local": {
+    "nmse_db": -0.891,
+    "cosine": 0.4194
+   }
+  }
+ },
+ "n_per_scenario": 40,
+ "training_data": {
+  "centralised": "all five scenarios, pooled into one training set",
+  "federated-iid": "the same pool, shuffled uniformly across clients (IID partition of all five)",
+  "federated-noniid": "all five scenarios, one per client (non-IID partition)",
+  "local": "one scenario only - the saved checkpoint is client 0, which saw urban_micro_tight and nothing else"
+ },
+ "pytorch_cpu_latency_ms_per_sample": {
+  "centralised": 0.2842,
+  "federated-iid": 0.2856,
+  "federated-noniid": 0.2815,
+  "local": 0.2815
+ },
+ "latency_measured_on": "PyTorch CPU, 200 single-sample forward passes in the project container. The page measures the browser separately and reports both.",
+ "pooled": {
+  "n_samples": 200,
+  "bootstrap_resamples": 200,
+  "arms": {
+   "centralised": {
+    "mean_nmse_db": -2.8906,
+    "ci95": [
+     -3.1693,
+     -2.6152
+    ]
+   },
+   "federated-iid": {
+    "mean_nmse_db": -2.9312,
+    "ci95": [
+     -3.1531,
+     -2.6723
+    ]
+   },
+   "federated-noniid": {
+    "mean_nmse_db": -2.9888,
+    "ci95": [
+     -3.2624,
+     -2.7199
+    ]
+   },
+   "local": {
+    "mean_nmse_db": -0.9123,
+    "ci95": [
+     -1.0794,
+     -0.7089
+    ]
+   }
+  },
+  "paired_contrasts_vs_centralised": {
+   "federated-iid - centralised": {
+    "delta_db": -0.0405,
+    "ci95": [
+     -0.1139,
+     0.019
+    ],
+    "excludes_zero": false
+   },
+   "federated-noniid - centralised": {
+    "delta_db": -0.0982,
+    "ci95": [
+     -0.1618,
+     -0.0375
+    ],
+    "excludes_zero": true
+   },
+   "local - centralised": {
+    "delta_db": 1.9783,
+    "ci95": [
+     1.8201,
+     2.1611
+    ],
+    "excludes_zero": true
+   }
+  },
+  "note": "Paired bootstrap over the same 200 test samples. A contrast whose interval includes zero is not resolved at this sample size; it is not evidence that the two arms are equivalent."
+ }
+}
