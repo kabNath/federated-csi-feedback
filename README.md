@@ -125,14 +125,40 @@ result:
      throughout. So the comparison is now unfair in the *other* direction.
 
    A defensible comparison needs both arms tuned on an independent validation
-   split and repeated over enough seeds to separate the effect from ±0.671 dB.
-   Until then the honest statement is narrow: **the published claim that FedAvg
-   beats pooled training does not survive a modest learning-rate sweep, and
-   should not be repeated.**
+   split and repeated over enough seeds. **That comparison has now been run**
+   — see below.
+
+4. **The fair comparison, 2026-12-15.** `benchmarks/fair_comparison.py` tunes
+   both arms on a validation split disjoint from the test set (seed 7777
+   against 9999), with equal-sized grids of eight configurations per arm, and
+   with tuning and evaluation seeds disjoint.
+
+   | | |
+   |---|---:|
+   | FedAvg (lr = 3e-3, 2 local epochs) | **−3.058 ± 0.211 dB** |
+   | Centralised (lr = 1e-2, 50 epochs) | **−3.603 ± 0.288 dB** |
+   | Paired difference (centralised − FedAvg) | **−0.544 dB** |
+   | 95 % bootstrap CI | **[−0.720, −0.307]** |
+
+   The interval lies entirely below zero, so the centralised arm is ahead. But
+   the gap is **0.544 dB, not 1.33 dB**: the biased figure was about 2.4× the
+   fair one. The direction of point 3 survives; its magnitude does not.
+
+   Two limitations, one of which cuts against the number reported here. The
+   centralised arm's selection sits at the **grid boundary** (lr = 1e-2 is the
+   largest rate offered and it won), while FedAvg's is interior — so widening
+   the grid would, if anything, widen the gap, making 0.544 dB more likely an
+   under-estimate than an over-estimate. And selection used **one tuning seed**
+   with **four evaluation seeds**, which is small.
+
+   Full record, including a misconfiguration in the first run of that script
+   and how it was caught:
+   [`results/FAIR_COMPARISON.md`](results/FAIR_COMPARISON.md).
 
 Every number in the main table is **a single seed (42)**; the oracle
-investigation uses three. Multi-seed runs with fair hyperparameter selection
-remain the first roadmap item.
+investigation uses three; the fair comparison above uses four evaluation seeds
+with tuning held out. The main table has not been re-measured under the fair
+protocol.
 
 ### Honest caveats
 

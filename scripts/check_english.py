@@ -44,10 +44,19 @@ TEXT_SUFFIXES = {".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".cfg",
                  ".cu", ".cuh", ".c", ".h", ".cpp", ".sh", ".ipynb"}
 
 
+# This checker holds French words in its own detection patterns, so scanning
+# itself reports every pattern as a violation. Excluding it is not a loophole:
+# the file is the detector, and the alternative -- obfuscating the patterns so
+# they do not match themselves -- would make the detector harder to audit, which
+# is worse than one named exclusion.
+SELF = Path(__file__).resolve()
+
+
 def tracked_files() -> list[Path]:
     out = subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout
     return [Path(p) for p in out.split("\n")
-            if p and Path(p).suffix in TEXT_SUFFIXES]
+            if p and Path(p).suffix in TEXT_SUFFIXES
+            and Path(p).resolve() != SELF]
 
 
 def notebook_text(path: Path) -> list[tuple[int, str]]:
