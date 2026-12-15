@@ -1,0 +1,115 @@
+name: release
+
+# Publishes a release when a v* tag is pushed, using PyPI Trusted Publishing:
+# GitHub mints a short-lived OIDC token for this workflow and PyPI verifies it,
+# so no API token is stored in this repository's secrets and there is nothing
+# to rotate or leak. v0.1.0 was uploaded by hand with twine; from v0.1.1 on
+# this workflow does it.
+#
+# ONE-TIME SETUP ON PyPI, required before the first tag reaches this workflow.
+# On https://pypi.org/manage/project/federated-csi-feedback/settings/publishing/ add a
+# GitHub publisher with exactly:
+#
+#     Owner:          kabNath
+#     Repository:     federated-csi-feedback
+#     Workflow name:  release.yml
+#     Environment:    pypi
+#
+# Until that publisher exists the publish step fails with
+# "invalid-publisher"; the build and the GitHub Release still succeed, so a
+# tag is never left half-published.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+
+      - name: Check distribution metadata
+        run: twine check --strict dist/*
+
+      - name: Verify the tag matches the package version
+        # A tag that disagrees with pyproject is how a v0.2.0 tag ends up
+        # shipping a 0.1.0 wheel. Refuse rather than publish the mismatch.
+        run: |
+          set -euo pipefail
+          TAG="${{ github.ref_name }}"
+          VERSION="v$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")"
+          echo "tag=$TAG  pyproject=$VERSION"
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "::error::tag $TAG does not match the package version $VERSION"
+            exit 1
+          fi
+
+      - name: Install the built wheel in a clean environment
+        run: |
+          python -m venv /tmp/verify
+          /tmp/verify/bin/pip install --upgrade pip
+          /tmp/verify/bin/pip install dist/*.whl
+          /tmp/verify/bin/python -c "import fedcsi; print('import OK')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  github-release:
+    name: Attach distributions to the GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Upload to the release for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" dist/* \
+            --repo "${{ github.repository }}" --clobber
+
+  pypi-publish:
+    name: Publish to PyPI (Trusted Publishing)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/federated-csi-feedback/
+    permissions:
+      # Required for Trusted Publishing. No PyPI token is used or stored.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # A re-run of an already-published version is not a failure.
+          skip-existing: true
