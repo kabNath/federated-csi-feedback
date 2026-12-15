@@ -296,6 +296,77 @@ python -m benchmarks.compare
 The benchmark generates `docs/comparison.png` and `docs/learning_curves.png`
 from scratch. Reproducibility is via a fixed seed in `compare.py`.
 
+### Interactive applications
+
+Two, sharing the same checkpoints and the same metric definitions.
+
+**Browser** — [`spaces-static/`](spaces-static/) runs the four models
+client-side with a vendored `onnxruntime-web`: no server, no Python, no
+third-party request. Encoder and decoder are separate ONNX graphs, because
+that is the shape of the real problem — the handset runs the encoder and sends
+only the 64-value codeword over the air.
+
+```bash
+cd spaces-static && ./fetch_runtime.sh && python -m http.server 8000
+```
+
+It carries a self-check: a PyTorch reference table computed before packaging,
+and a button that re-runs all four models over all twenty samples *in the
+browser* and compares. Verified in headless Chrome, 80 encode+decode passes,
+worst disagreement **3.7e-07**:
+
+| regime | NMSE here | NMSE PyTorch | cosine here | cosine PyTorch | |
+|---|---:|---:|---:|---:|---|
+| centralised | −2.8923 | −2.8923 | 0.64070 | 0.64070 | match |
+| federated-iid | −2.9861 | −2.9861 | 0.63671 | 0.63671 | match |
+| federated-noniid | −3.0184 | −3.0184 | 0.64378 | 0.64378 | match |
+| local | −0.9851 | −0.9851 | 0.42803 | 0.42803 | match |
+
+That check paid for itself immediately: the first version of the page computed
+cosine similarity as a plain real dot product and disagreed by up to 0.014.
+The metric is the magnitude of the **complex** inner product, and the
+imaginary term is not optional. `tests/test_onnx_equivalence.py` now pins the
+definition with a case where the two answers differ by 1.0.
+
+**Python** — [`app.py`](app.py) runs PyTorch server-side, which lets it do
+what the browser page cannot: a per-scenario breakdown showing *where* a
+regime loses.
+
+```bash
+pip install -e ".[dev]" gradio && python app.py
+```
+
+| scenario | local NMSE | federated non-IID NMSE |
+|---|---:|---:|
+| urban_micro_tight | −2.413 | −6.024 |
+| urban_macro_medium | −0.770 | −2.739 |
+| suburban_wide | +0.038 | −1.245 |
+| long_delay | −0.152 | −1.420 |
+| wide_angle_short | −0.602 | −2.019 |
+| **mean** | **−0.780** | **−2.690** |
+
+Eight samples per scenario. The local-only arm is about 1.9 dB behind
+everywhere, because each client trains alone on one scenario — the argument
+for collaborating, and the one comparison here that does not depend on
+hyperparameter tuning.
+
+### ONNX export
+
+```bash
+python scripts/export_onnx.py --all-from checkpoints --out-dir onnx
+pytest tests/test_onnx_equivalence.py
+```
+
+Three graphs per checkpoint — encoder, decoder, and the composed model, at
+opset 17. Equivalence with PyTorch is ~1e-6 absolute on tensors of range 0.85.
+
+**Demo checkpoints are not a ranking.** The four share one seed and one set of
+untuned hyperparameters; at equal settings the federated arms edge out
+centralised, which is the opposite of
+[`results/FAIR_COMPARISON.md`](results/FAIR_COMPARISON.md), where tuning each
+arm on a held-out split put centralised ahead by 0.544 dB, 95 % CI
+[−0.720, −0.307]. A single-seed gap near 0.1 dB is inside that noise.
+
 ### Command-line interface
 
 Installing the package puts three commands on `PATH`:

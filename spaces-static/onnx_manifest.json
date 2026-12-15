@@ -1,0 +1,189 @@
+{
+  "opset": 17,
+  "models": [
+    {
+      "checkpoint": "centralised.pt",
+      "regime": "centralised",
+      "seed": 42,
+      "weights_sha256_16": "1bfaf8f0d05b5d1b",
+      "model_config": {
+        "num_antennas": 16,
+        "truncate_delay_bins": 16,
+        "code_dim": 64
+      },
+      "recorded_metrics": {
+        "nmse_db": -2.605046918615699,
+        "cosine": 0.6455072145909071
+      },
+      "files": {
+        "encoder": "centralised_encoder.onnx",
+        "decoder": "centralised_decoder.onnx",
+        "full": "centralised_full.onnx"
+      },
+      "bytes": {
+        "encoder": 1050812,
+        "decoder": 150703,
+        "full": 1201486
+      },
+      "shapes": {
+        "csi": [
+          "batch",
+          2,
+          16,
+          16
+        ],
+        "codeword": [
+          "batch",
+          64
+        ],
+        "csi_hat": [
+          "batch",
+          2,
+          16,
+          16
+        ]
+      },
+      "uncompressed_values": 512,
+      "codeword_values": 64,
+      "compression_ratio": 0.125
+    },
+    {
+      "checkpoint": "federated-iid.pt",
+      "regime": "federated-iid",
+      "seed": 42,
+      "weights_sha256_16": "087e17004b6c7f74",
+      "model_config": {
+        "num_antennas": 16,
+        "truncate_delay_bins": 16,
+        "code_dim": 64
+      },
+      "recorded_metrics": {
+        "nmse_db": -2.6482768170535564,
+        "cosine": 0.6495456546545029
+      },
+      "files": {
+        "encoder": "federated-iid_encoder.onnx",
+        "decoder": "federated-iid_decoder.onnx",
+        "full": "federated-iid_full.onnx"
+      },
+      "bytes": {
+        "encoder": 1050812,
+        "decoder": 150703,
+        "full": 1201486
+      },
+      "shapes": {
+        "csi": [
+          "batch",
+          2,
+          16,
+          16
+        ],
+        "codeword": [
+          "batch",
+          64
+        ],
+        "csi_hat": [
+          "batch",
+          2,
+          16,
+          16
+        ]
+      },
+      "uncompressed_values": 512,
+      "codeword_values": 64,
+      "compression_ratio": 0.125
+    },
+    {
+      "checkpoint": "federated-noniid.pt",
+      "regime": "federated-noniid",
+      "seed": 42,
+      "weights_sha256_16": "7d3ff4c7cea88991",
+      "model_config": {
+        "num_antennas": 16,
+        "truncate_delay_bins": 16,
+        "code_dim": 64
+      },
+      "recorded_metrics": {
+        "nmse_db": -2.7423248905688524,
+        "cosine": 0.6572084985673428
+      },
+      "files": {
+        "encoder": "federated-noniid_encoder.onnx",
+        "decoder": "federated-noniid_decoder.onnx",
+        "full": "federated-noniid_full.onnx"
+      },
+      "bytes": {
+        "encoder": 1050812,
+        "decoder": 150703,
+        "full": 1201486
+      },
+      "shapes": {
+        "csi": [
+          "batch",
+          2,
+          16,
+          16
+        ],
+        "codeword": [
+          "batch",
+          64
+        ],
+        "csi_hat": [
+          "batch",
+          2,
+          16,
+          16
+        ]
+      },
+      "uncompressed_values": 512,
+      "codeword_values": 64,
+      "compression_ratio": 0.125
+    },
+    {
+      "checkpoint": "local.pt",
+      "regime": "local",
+      "seed": 42,
+      "weights_sha256_16": "b3aa63cb3ae057d1",
+      "model_config": {
+        "num_antennas": 16,
+        "truncate_delay_bins": 16,
+        "code_dim": 64
+      },
+      "recorded_metrics": {
+        "nmse_db": -0.650260174414143,
+        "cosine": 0.37306423373520375
+      },
+      "files": {
+        "encoder": "local_encoder.onnx",
+        "decoder": "local_decoder.onnx",
+        "full": "local_full.onnx"
+      },
+      "bytes": {
+        "encoder": 1050812,
+        "decoder": 150703,
+        "full": 1201486
+      },
+      "shapes": {
+        "csi": [
+          "batch",
+          2,
+          16,
+          16
+        ],
+        "codeword": [
+          "batch",
+          64
+        ],
+        "csi_hat": [
+          "batch",
+          2,
+          16,
+          16
+        ]
+      },
+      "uncompressed_values": 512,
+      "codeword_values": 64,
+      "compression_ratio": 0.125
+    }
+  ]
+}
