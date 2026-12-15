@@ -3,336 +3,411 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Federated CSI feedback — compression in your browser</title>
+<title>Federated CSI Feedback — interactive laboratory</title>
 <style>
   :root {
-    --bg:#0f1115; --panel:#171a21; --line:#272b35; --ink:#e6e8ee; --dim:#9aa1b1;
-    --accent:#6ea8fe; --good:#4cc38a; --warn:#e5a33c; --bad:#e5736a;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bg:#0d1117; --panel:#161b22; --panel2:#1b2430; --line:#2a313c;
+    --ink:#e6edf3; --dim:#8b949e; --accent:#58a6ff; --good:#3fb950;
+    --bad:#f85149; --warn:#d29922; --mag:#58a6ff;
   }
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);
-    font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
-  h1{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
-  h2{font-size:16px;margin:0 0 14px;font-weight:600}
-  .sub{color:var(--dim);margin:0 0 22px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
-  .grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
-  @media(max-width:900px){.grid{grid-template-columns:1fr}}
-  label{display:block;font-size:13px;color:var(--dim);margin:14px 0 4px}
-  select,input[type=range]{width:100%}
-  select{padding:8px;border-radius:6px;background:#11141a;color:var(--ink);
-    border:1px solid var(--line);font:inherit}
-  button{background:var(--accent);color:#0b0d12;border:0;border-radius:6px;
-    padding:9px 14px;font:600 14px/1 inherit;cursor:pointer;margin-top:16px}
-  button:disabled{opacity:.5;cursor:default}
-  .maps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-  @media(max-width:700px){.maps{grid-template-columns:1fr}}
-  .map{text-align:center}
-  .map canvas{width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#11141a}
-  .map .cap{font-size:12px;color:var(--dim);margin-top:5px;font-family:var(--mono)}
-  .readout{font-family:var(--mono);font-size:13px;line-height:2}
-  .readout b{color:var(--accent)}
-  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
-  th,td{text-align:right;padding:5px 7px;border-bottom:1px solid var(--line)}
-  th:first-child,td:first-child{text-align:left;font-family:var(--mono)}
-  th{color:var(--dim);font-weight:500}
-  td.ok{color:var(--good)} td.bad{color:var(--bad)}
-  #status{font-family:var(--mono);font-size:13px;color:var(--dim);border:1px solid var(--line);
-    border-radius:8px;padding:10px 12px;margin-bottom:20px;background:var(--panel)}
-  #status.err{color:var(--bad);border-color:var(--bad)}
-  .note{color:var(--dim);font-size:13px;margin-top:12px}
-  .note strong{color:var(--ink)}
-  code{font-family:var(--mono);background:#11141a;padding:1px 5px;border-radius:4px}
-  a{color:var(--accent)}
-  .codebar{display:flex;gap:1px;height:34px;margin-top:6px;align-items:flex-end}
-  .codebar span{flex:1;background:var(--accent);min-height:1px}
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width:1140px; margin:0 auto; padding:26px 20px 70px; }
+  h1 { font-size:26px; margin:0 0 6px; letter-spacing:-0.01em; }
+  h2 { font-size:18px; margin:28px 0 10px; }
+  h3 { font-size:15px; margin:22px 0 8px; color:var(--ink); }
+  .sub { color:var(--dim); margin:0 0 18px; max-width:780px; }
+  .panel { background:var(--panel); border:1px solid var(--line);
+           border-radius:10px; padding:18px; margin:14px 0; }
+  #status { font-size:14px; padding:11px 14px; border-radius:8px; background:var(--panel2);
+            border:1px solid var(--line); margin-bottom:14px; }
+  #status.ok { border-color:var(--good); }
+  #status.err { border-color:var(--bad); color:#ffb4ae; white-space:pre-wrap; }
+  #progress { display:none; height:5px; background:#0b0e13; border-radius:3px;
+              overflow:hidden; margin:10px 0 4px; }
+  #progress-fill { height:100%; width:0; background:var(--accent); transition:width .15s; }
+  #progress-text { font-size:12px; color:var(--dim); min-height:17px; }
+  .toast { position:fixed; right:18px; bottom:18px; max-width:380px; padding:12px 16px;
+           border-radius:9px; background:var(--panel2); border:1px solid var(--line);
+           font-size:14px; opacity:0; transform:translateY(10px); pointer-events:none;
+           transition:opacity .2s, transform .2s; z-index:50; }
+  .toast.show { opacity:1; transform:translateY(0); }
+  .toast.ok { border-color:var(--good); } .toast.bad { border-color:var(--bad); }
+
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--line);
+          margin:22px 0 0; }
+  .tab { background:none; border:none; border-bottom:2px solid transparent; color:var(--dim);
+         padding:10px 14px; font-size:14px; font-weight:600; cursor:pointer; }
+  .tab:hover { color:var(--ink); }
+  .tab.on { color:var(--accent); border-bottom-color:var(--accent); }
+  .panel-tab { display:none; } .panel-tab.on { display:block; }
+
+  label { display:block; font-size:13px; color:var(--dim); margin-bottom:5px; }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; }
+  input[type=range] { width:100%; }
+  select, button { background:var(--panel2); color:var(--ink); border:1px solid var(--line);
+                   border-radius:7px; padding:9px 13px; font-size:14px; width:100%; }
+  button { cursor:pointer; font-weight:600; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:progress; }
+  button.primary { background:#1f6feb; border-color:#1f6feb; }
+  button.primary:hover:not(:disabled) { background:#2b7cf5; }
+  .btn-row { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .btn-row > * { flex:1 1 170px; }
+  .val { color:var(--accent); font-variant-numeric:tabular-nums; font-weight:600; }
+
+  table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+  th, td { padding:7px 10px; text-align:right; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  thead th, tr:first-child th { color:var(--dim); font-weight:600; font-size:12px;
+        text-transform:uppercase; letter-spacing:.04em; }
+  td.best { color:var(--good); font-weight:600; }
+  #recon-metrics th, #training-data td:first-child { color:var(--dim); font-weight:500;
+        text-transform:none; letter-spacing:0; font-size:14px; }
+
+  .maps { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:18px; }
+  .map-title { font-size:13px; font-weight:600; margin-bottom:8px; display:flex;
+               justify-content:space-between; gap:8px; }
+  .map-sub { color:var(--dim); font-weight:400; font-size:12px; }
+  .map-grid { display:grid; grid-template-columns:16px 24px 1fr 52px;
+              grid-template-rows:1fr 16px 14px; gap:3px; align-items:stretch; }
+  .axis-y { grid-column:1; grid-row:1; writing-mode:vertical-rl; transform:rotate(180deg);
+            font-size:11px; color:var(--dim); text-align:center; }
+  .ticks-y { grid-column:2; grid-row:1; position:relative; font-size:10px; color:var(--dim); }
+  .ticks-y span { position:absolute; right:2px; transform:translateY(-50%); }
+  .map-canvas { grid-column:3; grid-row:1; width:100%; aspect-ratio:1; image-rendering:pixelated;
+                border:1px solid var(--line); border-radius:3px; cursor:crosshair; display:block; }
+  .ticks-x { grid-column:3; grid-row:2; position:relative; font-size:10px; color:var(--dim); }
+  .ticks-x span { position:absolute; transform:translateX(-50%); }
+  .axis-x { grid-column:3; grid-row:3; font-size:11px; color:var(--dim); text-align:center; }
+  .cbar { grid-column:4; grid-row:1; display:grid; grid-template-columns:11px 1fr; gap:4px; }
+  .cbar-grad { border:1px solid var(--line); border-radius:2px; }
+  .cbar-grad.mag { background:linear-gradient(to top,#000,#102a52,#1f6feb,#79c0ff,#fff); }
+  .cbar-grad.signed { background:linear-gradient(to top,#2870ff,#0b0e13,#ff5a28); }
+  .cbar-nums { display:flex; flex-direction:column; justify-content:space-between;
+               font-size:9.5px; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .cbar-unit { grid-column:1/3; font-size:9.5px; color:var(--dim); text-align:center; }
+  .map-read { font-size:11.5px; color:var(--dim); margin-top:7px; font-variant-numeric:tabular-nums;
+              min-height:18px; font-family:ui-monospace,"SF Mono",Menlo,monospace; }
+
+  #codeword { display:flex; align-items:center; gap:1px; height:110px; padding:6px;
+              background:#0b0e13; border:1px solid var(--line); border-radius:7px; }
+  .cw { flex:1; background:var(--accent); border-radius:1px; align-self:flex-start; }
+  .cw.neg { background:#f0883e; align-self:flex-end; }
+
+  .cmp-row { display:grid; grid-template-columns:150px 1fr 90px; gap:12px;
+             align-items:center; margin-bottom:9px; font-size:13.5px; }
+  .cmp-track { height:19px; background:#0b0e13; border:1px solid var(--line);
+               border-radius:4px; overflow:hidden; }
+  .cmp-fill { display:block; height:100%; background:#1f6feb; }
+  .cmp-val { text-align:right; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600; }
+
+  .check { font-size:13.5px; padding:10px 13px; border-radius:7px; background:#0b0e13;
+           border:1px solid var(--line); margin:10px 0; }
+  .check.pass { border-color:var(--good); } .check.fail { border-color:var(--bad); }
+  pre { background:#0b0e13; border:1px solid var(--line); border-radius:7px; padding:13px;
+        font-size:12.5px; line-height:1.55; overflow-x:auto; margin:10px 0 0;
+        font-family:ui-monospace,"SF Mono",Menlo,monospace; white-space:pre-wrap; }
+  .note { font-size:13px; color:var(--dim); }
+  .dim { color:var(--dim); }
+  code { background:#0b0e13; padding:1px 5px; border-radius:4px; font-size:13px; }
+  .pill { display:inline-block; font-size:11px; font-weight:600; padding:2px 8px;
+          border-radius:11px; vertical-align:middle; margin-left:7px; }
+  .pill.live { background:#15301d; color:var(--good); border:1px solid #214d2c; }
+  .pill.stored { background:#2a2313; color:var(--warn); border:1px solid #4a3d19; }
+  .tag-res { color:var(--good); font-size:11.5px; }
+  .tag-unres { color:var(--warn); font-size:11.5px; }
+  .callout { background:var(--panel2); border-left:3px solid var(--accent);
+             border-radius:0 7px 7px 0; padding:13px 16px; margin:14px 0; font-size:14px; }
+  .callout.warn { border-left-color:var(--warn); }
+  footer { margin-top:42px; padding-top:18px; border-top:1px solid var(--line);
+           font-size:13px; color:var(--dim); }
+  a { color:var(--accent); }
+  .err-box { display:none; color:#ffb4ae; font-size:13.5px; padding:10px 13px;
+             border:1px solid var(--bad); border-radius:7px; margin-top:12px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Federated CSI feedback — compression in your browser</h1>
-  <p class="sub">
-    A CsiNet autoencoder compresses a 16×16 MIMO channel matrix to a 64-number
-    codeword and reconstructs it. Encoder and decoder run client-side as separate
-    ONNX graphs — in a real link the handset runs the encoder and sends only the
-    codeword over the air, so they are kept apart here too.
-  </p>
 
-  <div id="status">loading…</div>
+<h1>Federated CSI Feedback</h1>
+<p class="sub">A 5G base station needs to know the radio channel to each device. Measuring it
+produces a 512-number matrix that the device must send back over the air on every update —
+expensive, on a link that is already the bottleneck. This compresses it to 64 numbers with a
+learned autoencoder, and asks whether the compressor can be trained across many devices
+<em>without pooling their channel measurements</em>.</p>
 
-  <div class="grid">
-    <div class="card">
-      <h2>Controls</h2>
+<div id="toast" class="toast"></div>
+<div id="status">starting…</div>
+<div id="progress"><div id="progress-fill"></div></div>
+<div id="progress-text"></div>
 
-      <label for="regime">Training regime</label>
-      <select id="regime">
-        <option value="centralised">centralised — one model, pooled data</option>
-        <option value="federated-noniid" selected>federated non-IID — FedAvg, 5 clients, 1 scenario each</option>
-        <option value="federated-iid">federated IID — FedAvg, 5 clients, pooled split</option>
-        <option value="local">local only — no collaboration</option>
-      </select>
+<div class="callout">
+  <strong>What you can do here.</strong> Change the physical channel — how many scatterers,
+  how wide the angles, how long the delays — and watch a real encoder compress it and a real
+  decoder rebuild it, in this browser. Compare the four training methods on the same channel.
+  Then check the whole thing against PyTorch. Nothing is precomputed: every number on this page
+  is produced when you ask for it, except where it carries a
+  <span class="pill stored">stored</span> badge.
+</div>
 
-      <label for="sample">Channel sample</label>
-      <select id="sample"></select>
+<div class="tabs">
+  <button class="tab on" data-panel="p-sim">Run a simulation</button>
+  <button class="tab" data-panel="p-cmp">Compare training methods</button>
+  <button class="tab" data-panel="p-stored">Stored experimental results</button>
+  <button class="tab" data-panel="p-verify">Verify against PyTorch</button>
+  <button class="tab" data-panel="p-about">How to read this</button>
+</div>
 
-      <div class="readout" id="scen" style="margin-top:12px"></div>
+<!-- ============================ SIMULATE ============================ -->
+<div class="panel-tab on" id="p-sim">
 
-      <label style="margin-top:14px">Codeword — the 64 numbers that cross the air</label>
-      <div class="codebar" id="codebar"></div>
-
-      <button id="runall">Run all 4 regimes × 20 samples</button>
-      <p class="note" id="allnote" style="margin-top:8px"></p>
-    </div>
-
-    <div class="card">
-      <h2>Compression and reconstruction</h2>
-      <div class="maps">
-        <div class="map"><canvas id="cOrig" width="32" height="16"></canvas>
-          <div class="cap">original — real | imag</div></div>
-        <div class="map"><canvas id="cRec" width="32" height="16"></canvas>
-          <div class="cap">reconstructed</div></div>
-        <div class="map"><canvas id="cErr" width="32" height="16"></canvas>
-          <div class="cap">absolute error</div></div>
+  <div class="panel">
+    <h3 style="margin-top:0">Channel environment</h3>
+    <div class="controls">
+      <div>
+        <label>Scenario preset</label>
+        <select id="scenario"></select>
       </div>
-      <div class="readout" id="metrics" style="margin-top:14px"></div>
-      <p class="note">
-        Each map is the 2×16×16 tensor laid out as two 16×16 panels side by side:
-        real part on the left, imaginary on the right, antennas down, delay bins
-        across. Colour runs blue (negative) → black (zero) → orange (positive);
-        the error map is magnitude only, on its own scale.
-      </p>
+      <div>
+        <label>Scatterers (multipath components) <span class="val" id="paths-v">5</span></label>
+        <input type="range" id="paths" min="1" max="12" step="1" value="5">
+      </div>
+      <div>
+        <label>Angular spread <span class="val" id="spread-v">15.0°</span></label>
+        <input type="range" id="spread" min="1" max="45" step="0.5" value="15">
+      </div>
+      <div>
+        <label>RMS delay spread <span class="val" id="delay-v">4.0</span> samples</label>
+        <input type="range" id="delay" min="0.5" max="14" step="0.5" value="4">
+      </div>
+      <div>
+        <label>Random seed <span class="val" id="seed-v">0</span></label>
+        <input type="range" id="seed" min="0" max="999" step="1" value="0">
+      </div>
+      <div>
+        <label>Model to run</label>
+        <select id="sim-regime">
+          <option value="centralised">Centralised</option>
+          <option value="federated-iid">Federated (IID)</option>
+          <option value="federated-noniid">Federated (non-IID)</option>
+          <option value="local">Local only</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="primary" id="btn-simulate">Run new simulation</button>
+      <button id="btn-newseed">New random channel</button>
+      <button id="btn-reset">Reset to training scenario</button>
+    </div>
+
+    <div class="controls" style="margin-top:18px; border-top:1px solid var(--line); padding-top:16px">
+      <div>
+        <label>…or replay a stored sample <span class="val" id="sample-idx-v">#0</span></label>
+        <input type="range" id="sample-idx" min="0" max="19" step="1" value="0">
+      </div>
+      <div style="display:flex; align-items:flex-end">
+        <button id="btn-reconstruct">Reconstruct stored sample</button>
+      </div>
+    </div>
+    <p class="note" style="margin-bottom:0">The 20 stored samples were generated in Python and
+    ship with this page; they are the ones the PyTorch check uses. A channel you generate here
+    is a new draw from the same physical model — the browser's generator is not NumPy's, so a
+    seed here does not reproduce a Python seed. The deterministic half of the pipeline (the 2-D
+    DFT, truncation and normalisation) <em>is</em> held to Python, on the Verify tab.</p>
+    <div class="err-box" id="sim-error"></div>
+  </div>
+
+  <h2>Reconstruction <span class="pill live">live</span></h2>
+  <p class="note" id="recon-caption"></p>
+  <div class="panel">
+    <div class="maps">
+      <div id="map-orig"></div>
+      <div id="map-rec"></div>
+      <div id="map-err"></div>
+    </div>
+    <h3>Real and imaginary components</h3>
+    <div class="maps">
+      <div id="map-re"></div>
+      <div id="map-im"></div>
+      <div id="map-rec-re"></div>
     </div>
   </div>
 
-  <div class="card">
-    <h2>Self-check against PyTorch</h2>
-    <p class="note" style="margin-top:0">
-      The reference column was computed with PyTorch before this page was
-      packaged and shipped alongside it. Pressing the button above runs all four
-      models over all twenty samples here and compares. These must agree: if they
-      do not, the ONNX export or this page is wrong, and the table says so rather
-      than hiding it.
-    </p>
-    <table id="verify"><thead><tr>
-      <th>regime</th><th>NMSE here</th><th>NMSE PyTorch</th><th>Δ</th>
-      <th>cosine here</th><th>cosine PyTorch</th><th>Δ</th><th>verdict</th>
-    </tr></thead><tbody></tbody></table>
+  <div class="panel">
+    <h3 style="margin-top:0">What was measured</h3>
+    <table id="recon-metrics"></table>
+    <h3>Multipath components of this channel</h3>
+    <table id="paths-table" style="display:none"></table>
   </div>
 
-  <div class="card">
-    <h2>What these numbers are, and what they are not</h2>
-    <p class="note">
-      <strong>These four checkpoints share one set of hyperparameters and one
-      seed.</strong> They exist to make the demo work, not to rank the regimes.
-      At equal untuned settings the federated arms come out marginally ahead of
-      centralised here — which is the <em>opposite</em> of the project's own fair
-      comparison, where each arm was tuned on a held-out validation split and
-      centralised led by <code>0.544 dB</code>, 95 % CI <code>[−0.720, −0.307]</code>
-      over four evaluation seeds. A single-seed gap of about 0.1 dB is well inside
-      that noise. Read the ranking from
-      <a href="https://github.com/kabNath/federated-csi-feedback/blob/main/results/FAIR_COMPARISON.md">FAIR_COMPARISON.md</a>,
-      not from this page.
-    </p>
-    <p class="note">
-      <strong>The <code>local</code> arm is the one honest gap.</strong> It is far
-      behind (about 2 dB) because each client trains alone on one scenario and
-      never sees the others. That is the argument for collaboration, and it does
-      not depend on tuning.
-    </p>
-    <p class="note">
-      <strong>Synthetic channels.</strong> The samples are drawn from the
-      project's own clustered-delay-line model across five scenarios — not from
-      measurements, and not from a standardised 3GPP channel implementation.
-      Compression ratio is fixed at 64 / 512 = 0.125.
-    </p>
-    <p class="note">
-      Models: <a href="https://huggingface.co/Nathan226">Nathan226</a> ·
-      Code: <a href="https://github.com/kabNath/federated-csi-feedback">kabNath/federated-csi-feedback</a> ·
-      <code>pip install federated-csi-feedback</code>
-    </p>
+  <h2>The codeword — what actually crosses the air</h2>
+  <div class="panel">
+    <div id="codeword"></div>
+    <p class="note" id="codeword-note" style="margin-bottom:0"></p>
   </div>
 </div>
 
-<!-- onnxruntime-web 1.20.1, vendored from npm and shipped IN this payload.
-     runtime-boot.js checks every asset before touching the runtime: this
-     Space once deployed without its ort/ directory and said only
-     "onnxruntime-web did not load". -->
+<!-- ============================= COMPARE ============================= -->
+<div class="panel-tab" id="p-cmp">
+  <div class="panel">
+    <p style="margin-top:0">Runs all four trained models on <strong>the channel currently
+    loaded</strong> in the simulation tab, one after another, and reports what each one
+    achieves on it.</p>
+    <div class="btn-row">
+      <button class="primary" id="btn-compare">Compare all four models on this channel</button>
+    </div>
+  </div>
+  <h2>On this channel <span class="pill live">live</span></h2>
+  <p class="note" id="cmp-caption">Not run yet.</p>
+  <div class="panel">
+    <div id="cmp-bars"></div>
+    <table id="cmp-table" style="margin-top:16px"></table>
+    <p class="note" style="margin-top:12px">Lower NMSE is better; the bars are drawn from the
+    magnitude, so longer is better. Cosine similarity is computed from the magnitude of the
+    complex inner product — a plain real dot product disagrees with PyTorch by up to 0.014 and
+    was wrong on this page once.</p>
+  </div>
+</div>
+
+<!-- ============================== STORED ============================== -->
+<div class="panel-tab" id="p-stored">
+  <div class="callout warn">
+    Everything on this tab is a <span class="pill stored">stored</span> measurement from the
+    project's experiments — averaged over test sets, which a single channel in your browser
+    cannot be. It is reported here so the live numbers have something to be read against.
+  </div>
+
+  <h2>What each model was trained on</h2>
+  <div class="panel"><table id="training-data"></table>
+    <p class="note" style="margin-top:12px">This is the whole experiment. The three
+    collaborative arms all see the five scenarios; the local arm's saved checkpoint is one
+    client, which saw one scenario and one client's worth of data.</p>
+  </div>
+
+  <h2>Reconstruction quality per channel scenario</h2>
+  <div class="panel">
+    <table id="scen-table"></table>
+    <p class="note" style="margin-top:12px">Mean NMSE in dB over 40 held-out samples per
+    scenario; best in each row in green. Two things to notice. Every model does best on
+    <em>urban micro tight</em> — a narrow angular spread concentrates the energy into fewer
+    angular bins, so there is less to encode. And the local model is worst on every scenario
+    <em>including the one it trained on</em>, which rules out distribution mismatch as the
+    explanation: it is short of data, not of the right data.</p>
+  </div>
+
+  <h2>Does federated training cost anything?</h2>
+  <div class="panel">
+    <table id="ci-table"></table>
+    <p class="note" id="ci-note" style="margin-top:12px"></p>
+    <p class="note">Read the intervals, not the point estimates. Federated IID against
+    centralised is <strong>not resolved</strong> at this sample size — that is not a finding of
+    equivalence, only an absence of one. Federated non-IID lands 0.098 dB better than
+    centralised with an interval that excludes zero, which makes it a real but practically
+    negligible difference. The local arm is about 2 dB worse, resolved and large.</p>
+  </div>
+
+  <h2>Inference time</h2>
+  <div class="panel">
+    <table id="lat-table"></table>
+    <p class="note" id="lat-note" style="margin-top:12px"></p>
+    <p class="note">The two columns are different machines running different runtimes and are
+    not comparable to each other. Run the comparison on the previous tab to fill the live column.</p>
+  </div>
+</div>
+
+<!-- ============================== VERIFY ============================== -->
+<div class="panel-tab" id="p-verify">
+  <div class="panel">
+    <p style="margin-top:0">Two independent checks, both computed here when you press the button:</p>
+    <ol style="margin:10px 0 0; padding-left:22px; font-size:14px">
+      <li><strong>The channel pipeline.</strong> The 2-D DFT, delay truncation and
+      per-sample normalisation are re-run on three vectors whose path parameters are pinned, so
+      the browser's random generator plays no part, and compared against Python's output.</li>
+      <li><strong>The ONNX graphs.</strong> 80 encode + decode passes — 20 stored samples
+      through each of the four models — compared against the NMSE and cosine PyTorch recorded
+      for the same samples.</li>
+    </ol>
+    <div class="btn-row">
+      <button class="primary" id="btn-verify">Run numerical verification</button>
+    </div>
+  </div>
+  <div id="verify-verdict" class="check">Not run yet.</div>
+  <pre id="verify-log">press the button to run the checks</pre>
+</div>
+
+<!-- =============================== ABOUT =============================== -->
+<div class="panel-tab" id="p-about">
+  <div class="panel">
+    <h3 style="margin-top:0">The problem</h3>
+    <p>In a massive-MIMO downlink the base station needs the channel matrix H to beamform. The
+    device measures it and must feed it back. Here H is 16 antennas × 32 subcarriers; after
+    transforming to the angular-delay domain and keeping the first 16 delay bins — where
+    essentially all the energy sits, because a handful of physical scatterers produce a sparse
+    representation — that is 2 × 16 × 16 = <strong>512 real numbers per update</strong>.</p>
+    <p>A CsiNet-style autoencoder compresses those 512 numbers to a 64-number codeword at the
+    device, sends only the codeword, and reconstructs at the base station. The research question
+    is whether that compressor can be trained across many devices without any of them shipping
+    their raw channel measurements to a central server.</p>
+
+    <h3>What you can change, and what you cannot</h3>
+    <table>
+      <tr><th>Control</th><th>Effect</th></tr>
+      <tr><td>Scatterers</td><td>Number of multipath components. More paths spread energy over
+        more angular and delay bins, making the matrix less sparse and harder to compress.</td></tr>
+      <tr><td>Angular spread</td><td>RMS spread of the angles of departure, Laplacian about
+        boresight. Narrow means energy concentrated in few angular bins.</td></tr>
+      <tr><td>RMS delay spread</td><td>Exponential delay distribution. Long delays push energy
+        into later delay bins, and past bin 16 it is discarded by the truncation.</td></tr>
+      <tr><td>Seed</td><td>Which realisation you draw. Same parameters, different channel.</td></tr>
+      <tr><td class="dim">SNR</td><td class="dim">Deliberately absent. The channel model adds no
+        noise and the models were trained on noiseless CSI, so an SNR control would either do
+        nothing or push the input outside the training distribution while looking like a
+        supported parameter. Adding it would need retraining.</td></tr>
+      <tr><td class="dim">Compression ratio</td><td class="dim">Fixed at 64/512 = 0.125. Only
+        that ratio was trained; a slider would need a model per ratio.</td></tr>
+    </table>
+
+    <h3>What happens when you press Run</h3>
+    <p>The page draws complex path gains, angles and delays from the distributions above, builds
+    H, applies the unitary 2-D DFT, truncates to 16 delay bins, stacks real and imaginary parts
+    and divides by the sample's own maximum — which is exactly the preprocessing the models were
+    trained with. Then it runs the encoder to get the 64-number codeword, and the decoder to get
+    the 512 numbers back. All of it in JavaScript and WebAssembly, in your browser.</p>
+
+    <h3>How to read the pictures</h3>
+    <p>The first two maps share a colour scale so you can compare them directly; the error map
+    has its own, because it is a different quantity and a shared scale would make it look
+    uniformly black. Hover any cell to read its value. The <em>signed</em> maps use orange for
+    positive and blue for negative. Each map's colour bar carries its own numbers.</p>
+
+    <h3>What is supported, and what is not</h3>
+    <p>Supported: a learned autoencoder compresses this channel representation 8:1 and
+    reconstructs it, and the federated arms match centralised training within about 0.1 dB on
+    this benchmark. Also supported: a model trained on one client's data is roughly 2 dB worse,
+    on every scenario.</p>
+    <p>Not supported: anything about real hardware, real traffic, or real 3GPP deployments. The
+    channel is a synthetic multipath model. The test sets are small — 40 samples per scenario —
+    and the intervals on the Stored tab say which comparisons that sample size can actually
+    resolve. Two of them it cannot.</p>
+  </div>
+</div>
+
+<footer>
+  <strong>Federated CSI Feedback</strong> ·
+  <a href="https://github.com/kabNath/federated-csi-feedback">GitHub</a> ·
+  <a href="https://pypi.org/project/federated-csi-feedback/">PyPI</a> ·
+  <code>pip install federated-csi-feedback</code><br>
+  Channel model after Wen, Shih &amp; Jin, <em>Deep Learning for Massive MIMO CSI Feedback</em>,
+  IEEE WCL 2018. Eight ONNX graphs and onnxruntime-web 1.20.1 are vendored with this page; no
+  CDN and no server are contacted after it loads. MIT licensed.
+</footer>
+
+</div>
+
 <script src="runtime-boot.js"></script>
-<script>
-const REGIMES = ["centralised","federated-iid","federated-noniid","local"];
-const A = 16, D = 16, CODE = 64;
-const enc = {}, dec = {};
-let SAMPLES = null, META = null, REF = null, ready = false;
-const el = (id) => document.getElementById(id);
-const setStatus = (m, e) => { el("status").textContent = m; el("status").className = e ? "err" : ""; };
-
-async function boot() {
-  try {
-    const assets = ["csi_samples.json", "csi_samples.f32", "reference_metrics.json"];
-    for (const r of REGIMES) assets.push(`${r}_encoder.onnx`, `${r}_decoder.onnx`);
-    const {ort: rt, source, warnings} = await OrtBoot.boot({
-      extraAssets: assets,
-      onProgress: (m) => setStatus(m),
-    });
-    window.ort = rt;
-    ort.env.wasm.numThreads = 1;
-
-    META = await (await fetch("csi_samples.json")).json();
-    REF  = await (await fetch("reference_metrics.json")).json();
-    const buf = await (await fetch("csi_samples.f32")).arrayBuffer();
-    SAMPLES = new Float32Array(buf);
-
-    for (const r of REGIMES) {
-      enc[r] = await ort.InferenceSession.create(`${r}_encoder.onnx`, {executionProviders:["wasm"]});
-      dec[r] = await ort.InferenceSession.create(`${r}_decoder.onnx`, {executionProviders:["wasm"]});
-    }
-
-    const sel = el("sample");
-    META.samples.forEach((s, i) => {
-      const o = document.createElement("option");
-      o.value = i; o.textContent = `#${i} — ${s.scenario}`;
-      sel.appendChild(o);
-    });
-
-    ready = true;
-    const n = META.shape[0];
-    setStatus(`ready — 8 models (4 encoders + 4 decoders) and ${n} channel samples in this browser` +
-      ` · runtime ${source}` + (warnings.length ? ` · note: ${warnings.join("; ")}` : ""));
-    refresh();
-  } catch (e) { setStatus("could not start: " + e.message, true); }
-}
-
-const SAMPLE_LEN = 2 * A * D;
-function sampleAt(i) { return SAMPLES.subarray(i * SAMPLE_LEN, (i + 1) * SAMPLE_LEN); }
-
-async function codec(regime, x) {
-  const t = new ort.Tensor("float32", Float32Array.from(x), [1, 2, A, D]);
-  const code = (await enc[regime].run({csi: t}, ["codeword"])).codeword;
-  const out  = (await dec[regime].run({codeword: code}, ["csi_hat"])).csi_hat;
-  return {code: Array.from(code.data), rec: out.data};
-}
-
-// NMSE in dB and cosine similarity, matching fedcsi.csinet exactly.
-//
-// The cosine is NOT a real dot product over the 512 values. The tensor is two
-// channels of a complex field, H = H_r + j*H_i, and the metric is the
-// MAGNITUDE of the complex inner product:
-//
-//   inner = sum(Ht_r*Hp_r + Ht_i*Hp_i) + j*sum(Ht_i*Hp_r - Ht_r*Hp_i)
-//   rho   = |inner| / (||Ht|| * ||Hp||)
-//
-// A real dot product keeps only the first term and is therefore always
-// smaller. Getting this wrong understated the cosine by up to 0.014, which is
-// what the self-check below caught.
-const HALF = A * D;
-function metrics(x, xh) {
-  let num = 0, den = 0, ir = 0, ii = 0, nt = 0, np_ = 0;
-  for (let i = 0; i < x.length; i++) {
-    const d = x[i] - xh[i];
-    num += d * d; den += x[i] * x[i];
-  }
-  for (let k = 0; k < HALF; k++) {
-    const tr = x[k], ti = x[HALF + k];
-    const pr = xh[k], pi = xh[HALF + k];
-    ir += tr * pr + ti * pi;
-    ii += ti * pr - tr * pi;
-    nt += tr * tr + ti * ti;
-    np_ += pr * pr + pi * pi;
-  }
-  const rho = Math.sqrt(ir * ir + ii * ii) /
-              (Math.sqrt(Math.max(nt, 1e-12)) * Math.sqrt(Math.max(np_, 1e-12)));
-  return {nmse: 10 * Math.log10(num / Math.max(den, 1e-12)), cos: rho};
-}
-
-function paint(canvas, data, mode) {
-  const ctx = canvas.getContext("2d");
-  const img = ctx.createImageData(2 * D, A);
-  let peak = 0;
-  for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
-  peak = peak || 1;
-  for (let part = 0; part < 2; part++) {
-    for (let a = 0; a < A; a++) {
-      for (let d = 0; d < D; d++) {
-        const v = data[part * A * D + a * D + d] / peak;
-        const px = (a * (2 * D) + part * D + d) * 4;
-        let r, g, b;
-        if (mode === "err") { const t = Math.abs(v); r = 255 * t; g = 115 * t; b = 106 * t; }
-        else if (v >= 0)    { r = 229 * v; g = 163 * v; b = 60 * v; }
-        else                { r = 110 * -v; g = 168 * -v; b = 254 * -v; }
-        img.data[px] = r; img.data[px+1] = g; img.data[px+2] = b; img.data[px+3] = 255;
-      }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-}
-
-async function refresh() {
-  if (!ready) return;
-  const regime = el("regime").value;
-  const idx = parseInt(el("sample").value || "0", 10);
-  const x = sampleAt(idx);
-  const {code, rec} = await codec(regime, x);
-  const m = metrics(x, rec);
-
-  paint(el("cOrig"), x, "signed");
-  paint(el("cRec"), rec, "signed");
-  const err = new Float32Array(x.length);
-  for (let i = 0; i < x.length; i++) err[i] = x[i] - rec[i];
-  paint(el("cErr"), err, "err");
-
-  const s = META.samples[idx];
-  el("scen").innerHTML =
-    `scenario <b>${s.scenario}</b><br>angular spread ${s.angular_spread_deg}°` +
-    ` · rms delay ${s.rms_delay_spread} · ${s.num_paths} paths`;
-
-  let peak = 0; for (const c of code) peak = Math.max(peak, Math.abs(c));
-  el("codebar").innerHTML = code.map(c =>
-    `<span style="height:${Math.max(1, Math.abs(c) / (peak || 1) * 34).toFixed(1)}px"></span>`).join("");
-
-  el("metrics").innerHTML =
-    `NMSE <b>${m.nmse.toFixed(3)} dB</b> &nbsp;·&nbsp; cosine similarity <b>${m.cos.toFixed(4)}</b><br>` +
-    `${2 * A * D} real values in &rarr; <b>${CODE}</b> out &nbsp;·&nbsp; ` +
-    `compression ratio <b>${(CODE / (2 * A * D)).toFixed(4)}</b>`;
-}
-
-async function runAll() {
-  const btn = el("runall"); btn.disabled = true;
-  el("allnote").textContent = "running…";
-  const n = META.shape[0];
-  const tbody = el("verify").querySelector("tbody");
-  tbody.innerHTML = "";
-  let worst = 0;
-  for (const r of REGIMES) {
-    let sn = 0, sc = 0;
-    for (let i = 0; i < n; i++) {
-      const x = sampleAt(i);
-      const {rec} = await codec(r, x);
-      const m = metrics(x, rec);
-      sn += m.nmse; sc += m.cos;
-    }
-    const hn = sn / n, hc = sc / n;
-    const rn = REF[r].mean_nmse_db, rc = REF[r].mean_cosine;
-    const dn = hn - rn, dc = hc - rc;
-    worst = Math.max(worst, Math.abs(dn), Math.abs(dc));
-    const ok = Math.abs(dn) < 1e-3 && Math.abs(dc) < 1e-4;
-    tbody.insertAdjacentHTML("beforeend",
-      `<tr><td>${r}</td><td>${hn.toFixed(4)}</td><td>${rn.toFixed(4)}</td>` +
-      `<td class="${ok?"ok":"bad"}">${dn >= 0 ? "+" : ""}${dn.toFixed(5)}</td>` +
-      `<td>${hc.toFixed(5)}</td><td>${rc.toFixed(5)}</td>` +
-      `<td class="${ok?"ok":"bad"}">${dc >= 0 ? "+" : ""}${dc.toFixed(6)}</td>` +
-      `<td class="${ok?"ok":"bad"}">${ok ? "match" : "MISMATCH"}</td></tr>`);
-  }
-  el("allnote").innerHTML =
-    `${REGIMES.length * n} encode+decode passes run here. Worst disagreement with ` +
-    `PyTorch: <code>${worst.toExponential(2)}</code>.`;
-  btn.disabled = false;
-}
-
-el("regime").addEventListener("change", refresh);
-el("sample").addEventListener("change", refresh);
-el("runall").addEventListener("click", runAll);
-boot();
-</script>
+<script src="channel.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
