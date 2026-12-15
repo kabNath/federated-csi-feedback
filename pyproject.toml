@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "federated-csi-feedback"
+version = "0.1.0"
+description = "Federated learning for CSI feedback compression in AI-RAN (CsiNet + FedAvg under non-IID channel statistics)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Kaboré Wendenda Nathanaël" }]
+keywords = [
+    "federated-learning",
+    "csi-feedback",
+    "massive-mimo",
+    "ai-ran",
+    "o-ran",
+    "6g",
+    "channel-state-information",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: System :: Networking",
+]
+dependencies = [
+    "numpy>=1.26",
+    "torch>=2.0",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "build>=1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/kabNath/federated-csi-feedback"
+Repository = "https://github.com/kabNath/federated-csi-feedback"
+Issues = "https://github.com/kabNath/federated-csi-feedback/issues"
+
+[project.scripts]
+fedcsi = "fedcsi.cli:main"
+fedcsi-compare = "benchmarks.compare:main"
+fedcsi-diagnose = "benchmarks.oracle_diagnosis:main"
+
+[tool.setuptools]
+packages = ["fedcsi", "benchmarks"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
