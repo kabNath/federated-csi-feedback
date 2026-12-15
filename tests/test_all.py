@@ -4,18 +4,18 @@ import numpy as np
 import torch
 import pytest
 
-from src.channel import (
+from fedcsi.channel import (
     generate_csi_sample,
     to_angular_delay_domain,
     from_angular_delay_domain,
     truncate_delay,
 )
-from src.dataset import (
+from fedcsi.dataset import (
     CSIDataset, CSIDatasetConfig, make_client_datasets,
     CHANNEL_SCENARIOS,
 )
-from src.csinet import CsiNet, nmse_db, cosine_similarity
-from src.federated import federated_average
+from fedcsi.csinet import CsiNet, nmse_db, cosine_similarity
+from fedcsi.federated import federated_average
 
 
 # ---- Channel ----

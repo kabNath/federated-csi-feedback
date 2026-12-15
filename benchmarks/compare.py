@@ -29,12 +29,12 @@ import matplotlib.pyplot as plt
 import torch
 from torch.utils.data import ConcatDataset, DataLoader
 
-from src.dataset import (
+from fedcsi.dataset import (
     CSIDatasetConfig, make_client_datasets, make_iid_clients_from_pool,
     make_test_dataset, CHANNEL_SCENARIOS,
 )
-from src.csinet import CsiNet, nmse_db, cosine_similarity
-from src.federated import (
+from fedcsi.csinet import CsiNet, nmse_db, cosine_similarity
+from fedcsi.federated import (
     federated_train, centralised_train, local_only_train,
 )
 

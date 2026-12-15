@@ -18,7 +18,7 @@ and diagnoses an anomaly in which FedAvg appeared to beat centralised training.
 
     ## 2. Code and tests
 
-    `src/` (channel, dataset incl. the pooled IID partition, csinet, federated), `benchmarks/`.
+    `fedcsi/` (channel, dataset incl. the pooled IID partition, csinet, federated, cli), `benchmarks/`.
 
     ```bash
     pip install -r requirements.txt && pytest -q

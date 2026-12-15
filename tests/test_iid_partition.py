@@ -8,7 +8,7 @@ difference between that arm and the proper control.
 import numpy as np
 import torch
 
-from src.dataset import (
+from fedcsi.dataset import (
     CSIDatasetConfig,
     CHANNEL_SCENARIOS,
     make_client_datasets,
