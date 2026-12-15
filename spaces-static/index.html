@@ -118,6 +118,15 @@
   .pill.stored { background:#2a2313; color:var(--warn); border:1px solid #4a3d19; }
   .tag-res { color:var(--good); font-size:11.5px; }
   .tag-unres { color:var(--warn); font-size:11.5px; }
+
+  /* A wide table scrolls inside its own box; before this it pushed the whole
+     page sideways at 390px (results +243, verify +181). */
+  table { display:block; overflow-x:auto; white-space:nowrap; }
+  @media (min-width: 560px) { table { display:table; white-space:normal; } }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--dim); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  canvas.chart { width:100%; aspect-ratio:1.8; background:#0b0e13;
+                 border:1px solid var(--line); border-radius:7px; display:block; }
   .callout { background:var(--panel2); border-left:3px solid var(--accent);
              border-radius:0 7px 7px 0; padding:13px 16px; margin:14px 0; font-size:14px; }
   .callout.warn { border-left-color:var(--warn); }
@@ -288,6 +297,18 @@ learned autoencoder, and asks whether the compressor can be trained across many 
 
   <h2>Reconstruction quality per channel scenario</h2>
   <div class="panel">
+    <div style="display:flex;gap:14px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap">
+      <div style="flex:0 1 220px">
+        <label>Metric</label>
+        <select id="scen-metric">
+          <option value="nmse">NMSE (dB)</option>
+          <option value="cosine">Cosine similarity</option>
+        </select>
+      </div>
+      <div class="legend" id="scen-legend" style="flex:1 1 280px"></div>
+    </div>
+    <canvas class="chart" id="chart-scen" width="760" height="420"></canvas>
+    <p class="note" id="chart-scen-cap" style="margin:10px 0 18px"></p>
     <table id="scen-table"></table>
     <p class="note" style="margin-top:12px">Mean NMSE in dB over 40 held-out samples per
     scenario; best in each row in green. Two things to notice. Every model does best on
@@ -308,8 +329,18 @@ learned autoencoder, and asks whether the compressor can be trained across many 
     negligible difference. The local arm is about 2 dB worse, resolved and large.</p>
   </div>
 
+  <h2>Compression</h2>
+  <div class="panel">
+    <p style="margin-top:0">Every model here compresses 512 real values to a 64-value codeword:
+    a ratio of <strong>0.125</strong>, identical across all four. There is no chart of it
+    because four identical bars would imply a comparison that does not exist — only one ratio
+    was trained. Comparing ratios would need one model per ratio.</p>
+  </div>
+
   <h2>Inference time</h2>
   <div class="panel">
+    <canvas class="chart" id="chart-lat" width="760" height="400"></canvas>
+    <p class="note" id="chart-lat-cap" style="margin:10px 0 18px"></p>
     <table id="lat-table"></table>
     <p class="note" id="lat-note" style="margin-top:12px"></p>
     <p class="note">The two columns are different machines running different runtimes and are

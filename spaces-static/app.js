@@ -507,6 +507,120 @@ async function runVerification() {
   }
 }
 
+
+// ------------------------------------------------------------- charts ---
+const REGIME_COLOUR = {'centralised': '#58a6ff', 'federated-iid': '#3fb950',
+                       'federated-noniid': '#a371f7', 'local': '#f0883e'};
+
+function chartAxes(ctx, W, H, pad, yTicks, xTicks, xLabel, yLabel) {
+  ctx.strokeStyle = 'rgba(230,237,243,.14)'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#8b949e'; ctx.font = '11px ui-sans-serif, system-ui';
+  ctx.textAlign = 'right';
+  yTicks.forEach(([lab, y]) => {
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(lab, pad.l - 7, y + 4);
+  });
+  ctx.textAlign = 'center';
+  xTicks.forEach(([lab, x]) => {
+    ctx.save(); ctx.translate(x, H - pad.b + 8); ctx.rotate(-Math.PI / 7);
+    ctx.textAlign = 'right'; ctx.fillText(lab, 0, 0); ctx.restore();
+  });
+  ctx.textAlign = 'center';
+  if (xLabel) ctx.fillText(xLabel, (pad.l + W - pad.r) / 2, H - 5);
+  ctx.save(); ctx.translate(13, (pad.t + H - pad.b) / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText(yLabel, 0, 0); ctx.restore();
+}
+
+/** Grouped bars: one group per channel scenario, one bar per training regime. */
+function drawScenarioChart(metric) {
+  const cv = $('#chart-scen'); if (!cv || !S.perScenario) return;
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, pad = {l: 62, r: 14, t: 16, b: 74};
+  ctx.clearRect(0, 0, W, H);
+  const names = Object.keys(S.perScenario.per_scenario);
+  const key = metric === 'cosine' ? 'cosine' : 'nmse_db';
+  const vals = names.flatMap(n => REGIMES.map(r => S.perScenario.per_scenario[n][r][key]));
+  let lo = Math.min(...vals, 0), hi = Math.max(...vals, 0);
+  if (key === 'cosine') { lo = 0; hi = 1; }
+  if (hi - lo < 1e-9) hi = lo + 1;
+  const py = v => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b);
+  const groupW = (W - pad.l - pad.r) / names.length;
+  const barW = Math.max(4, groupW / (REGIMES.length + 1.4));
+
+  chartAxes(ctx, W, H, pad,
+    [0, 0.25, 0.5, 0.75, 1].map(f => {
+      const v = lo + f * (hi - lo);
+      return [key === 'cosine' ? v.toFixed(2) : v.toFixed(1), py(v)];
+    }),
+    names.map((n, i) => [n.replace(/_/g, ' '), pad.l + groupW * (i + 0.5)]),
+    '', key === 'cosine' ? 'cosine similarity  (1 = perfect)' : 'mean NMSE  (dB, lower is better)');
+
+  const zeroY = py(0);
+  ctx.strokeStyle = 'rgba(230,237,243,.35)';
+  ctx.beginPath(); ctx.moveTo(pad.l, zeroY); ctx.lineTo(W - pad.r, zeroY); ctx.stroke();
+
+  names.forEach((n, i) => {
+    REGIMES.forEach((r, j) => {
+      const v = S.perScenario.per_scenario[n][r][key];
+      const x = pad.l + groupW * i + barW * (j + 0.7);
+      const y = py(v);
+      ctx.fillStyle = REGIME_COLOUR[r];
+      ctx.fillRect(x, Math.min(y, zeroY), barW * 0.86, Math.abs(zeroY - y));
+    });
+  });
+  $('#chart-scen-cap').textContent = key === 'cosine'
+    ? `Cosine similarity between the original and reconstructed channel, averaged over ` +
+      `${S.perScenario.n_per_scenario} held-out samples per scenario. Higher is better.`
+    : `Mean NMSE in dB over ${S.perScenario.n_per_scenario} held-out samples per scenario. ` +
+      `Bars hang downward because NMSE is negative and lower is better; a longer bar is a ` +
+      `better reconstruction.`;
+}
+
+/** Inference time: the stored PyTorch CPU figure beside this browser's own. */
+function drawLatencyChart() {
+  const cv = $('#chart-lat'); if (!cv || !S.perScenario) return;
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, pad = {l: 62, r: 14, t: 16, b: 74};
+  ctx.clearRect(0, 0, W, H);
+  const stored = S.perScenario.pytorch_cpu_latency_ms_per_sample || {};
+  const vals = REGIMES.flatMap(r => [stored[r] || 0, S.browserLatency[r] || 0]);
+  const hi = Math.max(...vals, 0.001) * 1.15;
+  const py = v => pad.t + (1 - v / hi) * (H - pad.t - pad.b);
+  const groupW = (W - pad.l - pad.r) / REGIMES.length;
+  const barW = groupW / 3.2;
+  chartAxes(ctx, W, H, pad,
+    [0, 0.25, 0.5, 0.75, 1].map(f => [(f * hi).toFixed(2), py(f * hi)]),
+    REGIMES.map((r, i) => [REGIME_LABEL[r], pad.l + groupW * (i + 0.5)]),
+    '', 'milliseconds per sample');
+  REGIMES.forEach((r, i) => {
+    [[stored[r], '#8b949e'], [S.browserLatency[r], '#58a6ff']].forEach(([v, c], j) => {
+      if (v === undefined || v === null) return;
+      const x = pad.l + groupW * i + barW * (j + 0.6);
+      ctx.fillStyle = c;
+      ctx.fillRect(x, py(v), barW * 0.86, py(0) - py(v));
+    });
+  });
+  const haveLive = REGIMES.some(r => S.browserLatency[r] !== undefined);
+  $('#chart-lat-cap').textContent = haveLive
+    ? 'Grey is the stored PyTorch CPU measurement; blue is this browser, measured when you ' +
+      'ran the comparison. They are different machines running different runtimes, so the two ' +
+      'are not comparable to each other — each is only comparable across the four models.'
+    : 'Grey is the stored PyTorch CPU measurement. Run the comparison on the previous tab to ' +
+      'fill in this browser\'s own timings.';
+}
+
+function renderScenLegend() {
+  const el = $('#scen-legend');
+  if (el) el.innerHTML = REGIMES.map(r =>
+    `<span><i style="background:${REGIME_COLOUR[r]}"></i>${REGIME_LABEL[r]}</span>`).join('');
+}
+
+function drawCharts() {
+  renderScenLegend();
+  drawScenarioChart($('#scen-metric') ? $('#scen-metric').value : 'nmse');
+  drawLatencyChart();
+}
+
 // ------------------------------------------------- stored (historical) ----
 function renderStored() {
   const ps = S.perScenario;
@@ -554,6 +668,8 @@ function renderStored() {
 
   $('#training-data').innerHTML = Object.entries(ps.training_data || {})
     .map(([r, d]) => `<tr><td>${REGIME_LABEL[r] || r}</td><td>${d}</td></tr>`).join('');
+
+  drawCharts();
 }
 
 // ------------------------------------------------------------------ boot ---
@@ -589,6 +705,8 @@ function bindUI() {
   $('#btn-reconstruct').addEventListener('click', reconstructSample);
   $('#btn-compare').addEventListener('click', compareMethods);
   $('#btn-verify').addEventListener('click', runVerification);
+  const sm = $('#scen-metric');
+  if (sm) sm.addEventListener('change', () => drawScenarioChart(sm.value));
   $('#btn-newseed').addEventListener('click', () => {
     const s = Math.floor(Math.random() * 100000);
     $('#seed').value = s; $('#seed-v').textContent = s;
