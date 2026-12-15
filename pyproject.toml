@@ -52,6 +52,8 @@ Issues = "https://github.com/kabNath/federated-csi-feedback/issues"
 fedcsi = "fedcsi.cli:main"
 fedcsi-compare = "benchmarks.compare:main"
 fedcsi-diagnose = "benchmarks.oracle_diagnosis:main"
+fedcsi-fair-comparison = "benchmarks.fair_comparison:main"
+fedcsi-selection-stability = "benchmarks.selection_stability:main"
 
 [tool.setuptools]
 packages = ["fedcsi", "benchmarks"]
