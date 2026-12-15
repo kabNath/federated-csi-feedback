@@ -1,0 +1,5 @@
+# The ONNX graphs here are ~1 MB each and are committed as plain blobs. The
+# onnxruntime WebAssembly build is the only large file and is not committed at
+# all -- fetch_runtime.sh vendors it at a pinned version. The pattern is kept
+# because the Hugging Face Hub tracks .wasm with LFS on its side.
+*.wasm filter=lfs diff=lfs merge=lfs -text

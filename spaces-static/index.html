@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Federated CSI feedback — compression in your browser</title>
+<style>
+  :root {
+    --bg:#0f1115; --panel:#171a21; --line:#272b35; --ink:#e6e8ee; --dim:#9aa1b1;
+    --accent:#6ea8fe; --good:#4cc38a; --warn:#e5a33c; --bad:#e5736a;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+  h1{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
+  h2{font-size:16px;margin:0 0 14px;font-weight:600}
+  .sub{color:var(--dim);margin:0 0 22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;color:var(--dim);margin:14px 0 4px}
+  select,input[type=range]{width:100%}
+  select{padding:8px;border-radius:6px;background:#11141a;color:var(--ink);
+    border:1px solid var(--line);font:inherit}
+  button{background:var(--accent);color:#0b0d12;border:0;border-radius:6px;
+    padding:9px 14px;font:600 14px/1 inherit;cursor:pointer;margin-top:16px}
+  button:disabled{opacity:.5;cursor:default}
+  .maps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:700px){.maps{grid-template-columns:1fr}}
+  .map{text-align:center}
+  .map canvas{width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#11141a}
+  .map .cap{font-size:12px;color:var(--dim);margin-top:5px;font-family:var(--mono)}
+  .readout{font-family:var(--mono);font-size:13px;line-height:2}
+  .readout b{color:var(--accent)}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
+  th,td{text-align:right;padding:5px 7px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left;font-family:var(--mono)}
+  th{color:var(--dim);font-weight:500}
+  td.ok{color:var(--good)} td.bad{color:var(--bad)}
+  #status{font-family:var(--mono);font-size:13px;color:var(--dim);border:1px solid var(--line);
+    border-radius:8px;padding:10px 12px;margin-bottom:20px;background:var(--panel)}
+  #status.err{color:var(--bad);border-color:var(--bad)}
+  .note{color:var(--dim);font-size:13px;margin-top:12px}
+  .note strong{color:var(--ink)}
+  code{font-family:var(--mono);background:#11141a;padding:1px 5px;border-radius:4px}
+  a{color:var(--accent)}
+  .codebar{display:flex;gap:1px;height:34px;margin-top:6px;align-items:flex-end}
+  .codebar span{flex:1;background:var(--accent);min-height:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Federated CSI feedback — compression in your browser</h1>
+  <p class="sub">
+    A CsiNet autoencoder compresses a 16×16 MIMO channel matrix to a 64-number
+    codeword and reconstructs it. Encoder and decoder run client-side as separate
+    ONNX graphs — in a real link the handset runs the encoder and sends only the
+    codeword over the air, so they are kept apart here too.
+  </p>
+
+  <div id="status">loading…</div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Controls</h2>
+
+      <label for="regime">Training regime</label>
+      <select id="regime">
+        <option value="centralised">centralised — one model, pooled data</option>
+        <option value="federated-noniid" selected>federated non-IID — FedAvg, 5 clients, 1 scenario each</option>
+        <option value="federated-iid">federated IID — FedAvg, 5 clients, pooled split</option>
+        <option value="local">local only — no collaboration</option>
+      </select>
+
+      <label for="sample">Channel sample</label>
+      <select id="sample"></select>
+
+      <div class="readout" id="scen" style="margin-top:12px"></div>
+
+      <label style="margin-top:14px">Codeword — the 64 numbers that cross the air</label>
+      <div class="codebar" id="codebar"></div>
+
+      <button id="runall">Run all 4 regimes × 20 samples</button>
+      <p class="note" id="allnote" style="margin-top:8px"></p>
+    </div>
+
+    <div class="card">
+      <h2>Compression and reconstruction</h2>
+      <div class="maps">
+        <div class="map"><canvas id="cOrig" width="32" height="16"></canvas>
+          <div class="cap">original — real | imag</div></div>
+        <div class="map"><canvas id="cRec" width="32" height="16"></canvas>
+          <div class="cap">reconstructed</div></div>
+        <div class="map"><canvas id="cErr" width="32" height="16"></canvas>
+          <div class="cap">absolute error</div></div>
+      </div>
+      <div class="readout" id="metrics" style="margin-top:14px"></div>
+      <p class="note">
+        Each map is the 2×16×16 tensor laid out as two 16×16 panels side by side:
+        real part on the left, imaginary on the right, antennas down, delay bins
+        across. Colour runs blue (negative) → black (zero) → orange (positive);
+        the error map is magnitude only, on its own scale.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Self-check against PyTorch</h2>
+    <p class="note" style="margin-top:0">
+      The reference column was computed with PyTorch before this page was
+      packaged and shipped alongside it. Pressing the button above runs all four
+      models over all twenty samples here and compares. These must agree: if they
+      do not, the ONNX export or this page is wrong, and the table says so rather
+      than hiding it.
+    </p>
+    <table id="verify"><thead><tr>
+      <th>regime</th><th>NMSE here</th><th>NMSE PyTorch</th><th>Δ</th>
+      <th>cosine here</th><th>cosine PyTorch</th><th>Δ</th><th>verdict</th>
+    </tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card">
+    <h2>What these numbers are, and what they are not</h2>
+    <p class="note">
+      <strong>These four checkpoints share one set of hyperparameters and one
+      seed.</strong> They exist to make the demo work, not to rank the regimes.
+      At equal untuned settings the federated arms come out marginally ahead of
+      centralised here — which is the <em>opposite</em> of the project's own fair
+      comparison, where each arm was tuned on a held-out validation split and
+      centralised led by <code>0.544 dB</code>, 95 % CI <code>[−0.720, −0.307]</code>
+      over four evaluation seeds. A single-seed gap of about 0.1 dB is well inside
+      that noise. Read the ranking from
+      <a href="https://github.com/kabNath/federated-csi-feedback/blob/main/results/FAIR_COMPARISON.md">FAIR_COMPARISON.md</a>,
+      not from this page.
+    </p>
+    <p class="note">
+      <strong>The <code>local</code> arm is the one honest gap.</strong> It is far
+      behind (about 2 dB) because each client trains alone on one scenario and
+      never sees the others. That is the argument for collaboration, and it does
+      not depend on tuning.
+    </p>
+    <p class="note">
+      <strong>Synthetic channels.</strong> The samples are drawn from the
+      project's own clustered-delay-line model across five scenarios — not from
+      measurements, and not from a standardised 3GPP channel implementation.
+      Compression ratio is fixed at 64 / 512 = 0.125.
+    </p>
+    <p class="note">
+      Models: <a href="https://huggingface.co/Nathan226">Nathan226</a> ·
+      Code: <a href="https://github.com/kabNath/federated-csi-feedback">kabNath/federated-csi-feedback</a> ·
+      <code>pip install federated-csi-feedback</code>
+    </p>
+  </div>
+</div>
+
+<script src="ort/ort.wasm.min.js"></script>
+<script>
+const REGIMES = ["centralised","federated-iid","federated-noniid","local"];
+const A = 16, D = 16, CODE = 64;
+const enc = {}, dec = {};
+let SAMPLES = null, META = null, REF = null, ready = false;
+const el = (id) => document.getElementById(id);
+const setStatus = (m, e) => { el("status").textContent = m; el("status").className = e ? "err" : ""; };
+
+async function boot() {
+  try {
+    if (typeof ort === "undefined") throw new Error("onnxruntime-web did not load");
+    ort.env.wasm.wasmPaths = new URL("ort/", document.baseURI).href;
+    ort.env.wasm.numThreads = 1;
+
+    META = await (await fetch("csi_samples.json")).json();
+    REF  = await (await fetch("reference_metrics.json")).json();
+    const buf = await (await fetch("csi_samples.f32")).arrayBuffer();
+    SAMPLES = new Float32Array(buf);
+
+    for (const r of REGIMES) {
+      enc[r] = await ort.InferenceSession.create(`${r}_encoder.onnx`, {executionProviders:["wasm"]});
+      dec[r] = await ort.InferenceSession.create(`${r}_decoder.onnx`, {executionProviders:["wasm"]});
+    }
+
+    const sel = el("sample");
+    META.samples.forEach((s, i) => {
+      const o = document.createElement("option");
+      o.value = i; o.textContent = `#${i} — ${s.scenario}`;
+      sel.appendChild(o);
+    });
+
+    ready = true;
+    const n = META.shape[0];
+    setStatus(`ready — 8 models (4 encoders + 4 decoders) and ${n} channel samples in this browser`);
+    refresh();
+  } catch (e) { setStatus("could not start: " + e.message, true); }
+}
+
+const SAMPLE_LEN = 2 * A * D;
+function sampleAt(i) { return SAMPLES.subarray(i * SAMPLE_LEN, (i + 1) * SAMPLE_LEN); }
+
+async function codec(regime, x) {
+  const t = new ort.Tensor("float32", Float32Array.from(x), [1, 2, A, D]);
+  const code = (await enc[regime].run({csi: t}, ["codeword"])).codeword;
+  const out  = (await dec[regime].run({codeword: code}, ["csi_hat"])).csi_hat;
+  return {code: Array.from(code.data), rec: out.data};
+}
+
+// NMSE in dB and cosine similarity, matching fedcsi.csinet exactly.
+//
+// The cosine is NOT a real dot product over the 512 values. The tensor is two
+// channels of a complex field, H = H_r + j*H_i, and the metric is the
+// MAGNITUDE of the complex inner product:
+//
+//   inner = sum(Ht_r*Hp_r + Ht_i*Hp_i) + j*sum(Ht_i*Hp_r - Ht_r*Hp_i)
+//   rho   = |inner| / (||Ht|| * ||Hp||)
+//
+// A real dot product keeps only the first term and is therefore always
+// smaller. Getting this wrong understated the cosine by up to 0.014, which is
+// what the self-check below caught.
+const HALF = A * D;
+function metrics(x, xh) {
+  let num = 0, den = 0, ir = 0, ii = 0, nt = 0, np_ = 0;
+  for (let i = 0; i < x.length; i++) {
+    const d = x[i] - xh[i];
+    num += d * d; den += x[i] * x[i];
+  }
+  for (let k = 0; k < HALF; k++) {
+    const tr = x[k], ti = x[HALF + k];
+    const pr = xh[k], pi = xh[HALF + k];
+    ir += tr * pr + ti * pi;
+    ii += ti * pr - tr * pi;
+    nt += tr * tr + ti * ti;
+    np_ += pr * pr + pi * pi;
+  }
+  const rho = Math.sqrt(ir * ir + ii * ii) /
+              (Math.sqrt(Math.max(nt, 1e-12)) * Math.sqrt(Math.max(np_, 1e-12)));
+  return {nmse: 10 * Math.log10(num / Math.max(den, 1e-12)), cos: rho};
+}
+
+function paint(canvas, data, mode) {
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(2 * D, A);
+  let peak = 0;
+  for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+  peak = peak || 1;
+  for (let part = 0; part < 2; part++) {
+    for (let a = 0; a < A; a++) {
+      for (let d = 0; d < D; d++) {
+        const v = data[part * A * D + a * D + d] / peak;
+        const px = (a * (2 * D) + part * D + d) * 4;
+        let r, g, b;
+        if (mode === "err") { const t = Math.abs(v); r = 255 * t; g = 115 * t; b = 106 * t; }
+        else if (v >= 0)    { r = 229 * v; g = 163 * v; b = 60 * v; }
+        else                { r = 110 * -v; g = 168 * -v; b = 254 * -v; }
+        img.data[px] = r; img.data[px+1] = g; img.data[px+2] = b; img.data[px+3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+async function refresh() {
+  if (!ready) return;
+  const regime = el("regime").value;
+  const idx = parseInt(el("sample").value || "0", 10);
+  const x = sampleAt(idx);
+  const {code, rec} = await codec(regime, x);
+  const m = metrics(x, rec);
+
+  paint(el("cOrig"), x, "signed");
+  paint(el("cRec"), rec, "signed");
+  const err = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) err[i] = x[i] - rec[i];
+  paint(el("cErr"), err, "err");
+
+  const s = META.samples[idx];
+  el("scen").innerHTML =
+    `scenario <b>${s.scenario}</b><br>angular spread ${s.angular_spread_deg}°` +
+    ` · rms delay ${s.rms_delay_spread} · ${s.num_paths} paths`;
+
+  let peak = 0; for (const c of code) peak = Math.max(peak, Math.abs(c));
+  el("codebar").innerHTML = code.map(c =>
+    `<span style="height:${Math.max(1, Math.abs(c) / (peak || 1) * 34).toFixed(1)}px"></span>`).join("");
+
+  el("metrics").innerHTML =
+    `NMSE <b>${m.nmse.toFixed(3)} dB</b> &nbsp;·&nbsp; cosine similarity <b>${m.cos.toFixed(4)}</b><br>` +
+    `${2 * A * D} real values in &rarr; <b>${CODE}</b> out &nbsp;·&nbsp; ` +
+    `compression ratio <b>${(CODE / (2 * A * D)).toFixed(4)}</b>`;
+}
+
+async function runAll() {
+  const btn = el("runall"); btn.disabled = true;
+  el("allnote").textContent = "running…";
+  const n = META.shape[0];
+  const tbody = el("verify").querySelector("tbody");
+  tbody.innerHTML = "";
+  let worst = 0;
+  for (const r of REGIMES) {
+    let sn = 0, sc = 0;
+    for (let i = 0; i < n; i++) {
+      const x = sampleAt(i);
+      const {rec} = await codec(r, x);
+      const m = metrics(x, rec);
+      sn += m.nmse; sc += m.cos;
+    }
+    const hn = sn / n, hc = sc / n;
+    const rn = REF[r].mean_nmse_db, rc = REF[r].mean_cosine;
+    const dn = hn - rn, dc = hc - rc;
+    worst = Math.max(worst, Math.abs(dn), Math.abs(dc));
+    const ok = Math.abs(dn) < 1e-3 && Math.abs(dc) < 1e-4;
+    tbody.insertAdjacentHTML("beforeend",
+      `<tr><td>${r}</td><td>${hn.toFixed(4)}</td><td>${rn.toFixed(4)}</td>` +
+      `<td class="${ok?"ok":"bad"}">${dn >= 0 ? "+" : ""}${dn.toFixed(5)}</td>` +
+      `<td>${hc.toFixed(5)}</td><td>${rc.toFixed(5)}</td>` +
+      `<td class="${ok?"ok":"bad"}">${dc >= 0 ? "+" : ""}${dc.toFixed(6)}</td>` +
+      `<td class="${ok?"ok":"bad"}">${ok ? "match" : "MISMATCH"}</td></tr>`);
+  }
+  el("allnote").innerHTML =
+    `${REGIMES.length * n} encode+decode passes run here. Worst disagreement with ` +
+    `PyTorch: <code>${worst.toExponential(2)}</code>.`;
+  btn.disabled = false;
+}
+
+el("regime").addEventListener("change", refresh);
+el("sample").addEventListener("change", refresh);
+el("runall").addEventListener("click", runAll);
+boot();
+</script>
+</body>
+</html>
