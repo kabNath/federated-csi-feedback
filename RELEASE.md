@@ -1,14 +1,14 @@
-    # Release dossier — federated-csi-feedback v0.2.0
+    # Release dossier — federated-csi-feedback v0.1.0
 
     **Status: code ready; the headline comparison is marked exploratory.**
 
     | | |
     |---|---|
-    | Version | v0.2.0 |
-    | Branch | `fix/iid-baseline-confound` |
+    | Version | v0.1.0 |
+    | Branch | `main` |
     | Commit | `b8ffa3f` |
     | License | MIT (`LICENSE`) |
-    | Tests | **20 passed** |
+    | Tests | **31 passed** |
 
     ## 1. What is being released
 
@@ -60,10 +60,10 @@ python -m benchmarks.oracle_diagnosis --seeds 3
     ## 9. Publication procedure
 
     ```bash
-    git checkout fix/iid-baseline-confound && pytest -q
-    git tag -a v0.2.0 -m "federated-csi-feedback v0.2.0"
-    git push origin fix/iid-baseline-confound --tags
-    gh release create v0.2.0 --title "federated-csi-feedback v0.2.0" --notes-file RELEASE.md
+    git checkout main && pytest -q
+    git tag -a v0.1.0 -m "federated-csi-feedback v0.1.0"
+    git push origin main --tags
+    gh release create v0.1.0 --title "federated-csi-feedback v0.1.0" --notes-file RELEASE.md
     ```
 
     **Requires explicit authorisation:** PyPI, public Hugging Face assets,
