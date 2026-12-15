@@ -1,0 +1,522 @@
+{
+  "generated_by": "benchmarks/oracle_diagnosis.py",
+  "generated_at": "2026-12-15T05:02:05+00:00",
+  "python": "3.13.18",
+  "torch": "2.15.0+cu132",
+  "client_sequential_steps": 500,
+  "centralised_steps_published": 2350,
+  "centralised_epochs_step_matched": 11,
+  "n_seeds": 3,
+  "rows": [
+    {
+      "seed": 0,
+      "arm": "fedavg_noniid",
+      "lr": 0.001,
+      "epochs": 25,
+      "weight_decay": 0.0,
+      "budget": "published",
+      "nmse_db": -1.7099559027701616,
+      "cosine": 0.5548762828111649
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -0.48346318770200014,
+      "cosine": 0.3372706174850464
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -0.5513380840420723,
+      "cosine": 0.34724683314561844
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -1.1990372464060783,
+      "cosine": 0.486133124679327
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -1.4830230921506882,
+      "cosine": 0.5313216373324394
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -2.114191437140107,
+      "cosine": 0.5986123494803905
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -2.794629316776991,
+      "cosine": 0.6619894802570343
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -3.148924820125103,
+      "cosine": 0.6926662176847458
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -3.192666657269001,
+      "cosine": 0.7021810933947563
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": 2.5019229762256145,
+      "cosine": 0.06480288226157427
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": 2.487244140356779,
+      "cosine": 0.06363181630149484
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": -0.013105934340273961,
+      "cosine": 0.21998655423521996
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": -0.052542280209308956,
+      "cosine": 0.21609961055219173
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": -0.6973436940461397,
+      "cosine": 0.3870999999344349
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": -0.7635724218562245,
+      "cosine": 0.3993569128215313
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": -1.4340609684586525,
+      "cosine": 0.5141050405800343
+    },
+    {
+      "seed": 0,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": -1.7485749162733555,
+      "cosine": 0.5617463029921055
+    },
+    {
+      "seed": 1,
+      "arm": "fedavg_noniid",
+      "lr": 0.001,
+      "epochs": 25,
+      "weight_decay": 0.0,
+      "budget": "published",
+      "nmse_db": -1.5653552394360304,
+      "cosine": 0.5508910603821278
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -0.6653690850362182,
+      "cosine": 0.3915301449596882
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -0.6952272215858102,
+      "cosine": 0.39885328337550163
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -1.4378973376005888,
+      "cosine": 0.540954127907753
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -1.7508577834814787,
+      "cosine": 0.5834234356880188
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -2.352483607828617,
+      "cosine": 0.6267783343791962
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -3.0924924463033676,
+      "cosine": 0.6876946538686752
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -3.4178098291158676,
+      "cosine": 0.7132736891508102
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -3.220673371106386,
+      "cosine": 0.7024739235639572
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": 0.7094371598213911,
+      "cosine": 0.10408326517790556
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": 0.6866660434752703,
+      "cosine": 0.10263578966259956
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": -0.25609897216781974,
+      "cosine": 0.2742897477000952
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": -0.25696765165776014,
+      "cosine": 0.2665791716426611
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": -0.961714731529355,
+      "cosine": 0.4560154899954796
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": -1.0324345342814922,
+      "cosine": 0.4744816944003105
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": -1.4205736760050058,
+      "cosine": 0.5297877416014671
+    },
+    {
+      "seed": 1,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": -1.7129685543477535,
+      "cosine": 0.5766305811703205
+    },
+    {
+      "seed": 2,
+      "arm": "fedavg_noniid",
+      "lr": 0.001,
+      "epochs": 25,
+      "weight_decay": 0.0,
+      "budget": "published",
+      "nmse_db": -2.7933469414711,
+      "cosine": 0.6598335430026054
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -0.8695970894768834,
+      "cosine": 0.4229853004217148
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -0.8770216908305883,
+      "cosine": 0.42484167218208313
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -2.015714216977358,
+      "cosine": 0.5883668884634972
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -2.5140020065009594,
+      "cosine": 0.6376451253890991
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -3.046438042074442,
+      "cosine": 0.6738850623369217
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -3.440834768116474,
+      "cosine": 0.7131455540657043
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 50,
+      "weight_decay": 0.0,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -3.4982337057590485,
+      "cosine": 0.7140704840421677
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 50,
+      "weight_decay": 0.0001,
+      "budget": "published (epoch-matched)",
+      "nmse_db": -3.1104568019509315,
+      "cosine": 0.6932601258158684
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": 0.5918503412976861,
+      "cosine": 0.09584782738238573
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.0001,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": 0.5756430234760046,
+      "cosine": 0.09463590662926435
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": -0.3403453598730266,
+      "cosine": 0.2865470815449953
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.0003,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": -0.33179961843416095,
+      "cosine": 0.27837127074599266
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": -1.3422342017292976,
+      "cosine": 0.4989538937807083
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.001,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": -1.4388113468885422,
+      "cosine": 0.5192906260490417
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 11,
+      "weight_decay": 0.0,
+      "budget": "step-matched to one client path",
+      "nmse_db": -2.0956406742334366,
+      "cosine": 0.5890379212796688
+    },
+    {
+      "seed": 2,
+      "arm": "centralised",
+      "lr": 0.003,
+      "epochs": 11,
+      "weight_decay": 0.0001,
+      "budget": "step-matched to one client path",
+      "nmse_db": -2.747407555580139,
+      "cosine": 0.6598154529929161
+    }
+  ]
+}

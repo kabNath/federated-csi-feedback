@@ -129,6 +129,71 @@ def make_client_datasets(
     return clients
 
 
+def make_iid_clients_from_pool(
+    num_clients: int,
+    samples_per_client: int,
+    base_config: CSIDatasetConfig,
+    seed_offset: int = 2000,
+    shuffle_seed: int = 7777,
+) -> list[CSIDataset]:
+    """Build a *proper* IID partition: same pooled data as the non-IID split,
+    shuffled uniformly across clients.
+
+    Why this exists
+    ---------------
+    `make_client_datasets(iid=True)` gives every client the SAME single
+    scenario (urban_macro_medium), while the test set spans all five. That arm
+    therefore differs from the non-IID arm in two ways at once — how data is
+    distributed across clients *and* how much scenario diversity the federation
+    sees in total. Any "non-IID beats IID" comparison built on it is confounded:
+    the non-IID federation collectively observes 5 regimes, the "IID" one
+    observes 1.
+
+    This function removes the confound. It generates exactly the same pool the
+    non-IID clients draw from (all five scenarios, same seeds), shuffles it, and
+    deals it out evenly. Each client then holds an IID sample of the full
+    mixture, so the only difference from the non-IID arm is the partitioning.
+
+    The original single-scenario split is kept and still reachable — it answers
+    a different and legitimate question ("what if the whole federation only ever
+    sees one regime?"), it just is not the IID control.
+    """
+    pool = []
+    for k in range(num_clients):
+        cfg = CSIDatasetConfig(
+            num_samples=samples_per_client,
+            num_antennas=base_config.num_antennas,
+            num_subcarriers=base_config.num_subcarriers,
+            truncate_delay_bins=base_config.truncate_delay_bins,
+            scenario=CHANNEL_SCENARIOS[k % len(CHANNEL_SCENARIOS)],
+            seed=seed_offset + k,
+        )
+        pool.append(CSIDataset(cfg).tensor)
+    allsamples = torch.cat(pool, dim=0)
+
+    perm = torch.from_numpy(np.random.default_rng(shuffle_seed).permutation(len(allsamples)))
+    allsamples = allsamples[perm]
+
+    clients: list[CSIDataset] = []
+    for k in range(num_clients):
+        shard = allsamples[k * samples_per_client:(k + 1) * samples_per_client]
+        cfg = CSIDatasetConfig(
+            num_samples=len(shard),
+            num_antennas=base_config.num_antennas,
+            num_subcarriers=base_config.num_subcarriers,
+            truncate_delay_bins=base_config.truncate_delay_bins,
+            scenario={"name": "iid_mixture", "angular_spread_deg": -1.0,
+                      "rms_delay_spread": -1.0, "num_paths": -1},
+            seed=seed_offset + k,
+        )
+        ds = CSIDataset(CSIDatasetConfig(num_samples=1, scenario=CHANNEL_SCENARIOS[0],
+                                         seed=seed_offset + k))
+        ds.tensor = shard
+        ds.config = cfg
+        clients.append(ds)
+    return clients
+
+
 def make_test_dataset(
     num_samples: int,
     base_config: CSIDatasetConfig,

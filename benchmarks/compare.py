@@ -30,7 +30,8 @@ import torch
 from torch.utils.data import ConcatDataset, DataLoader
 
 from src.dataset import (
-    CSIDatasetConfig, make_client_datasets, make_test_dataset, CHANNEL_SCENARIOS,
+    CSIDatasetConfig, make_client_datasets, make_iid_clients_from_pool,
+    make_test_dataset, CHANNEL_SCENARIOS,
 )
 from src.csinet import CsiNet, nmse_db, cosine_similarity
 from src.federated import (
@@ -85,6 +86,11 @@ def main():
     print(f"Building datasets — {NUM_CLIENTS} clients × {SAMPLES_PER_CLIENT} samples each ...")
     iid_clients = make_client_datasets(NUM_CLIENTS, SAMPLES_PER_CLIENT, iid=True, base_config=base_cfg, seed_offset=1000)
     noniid_clients = make_client_datasets(NUM_CLIENTS, SAMPLES_PER_CLIENT, iid=False, base_config=base_cfg, seed_offset=2000)
+    # Proper IID control: the SAME pool as noniid_clients, dealt out uniformly.
+    # iid_clients above holds one scenario for all five clients, so comparing it
+    # with noniid_clients confounds partitioning with total scenario diversity.
+    pooled_iid_clients = make_iid_clients_from_pool(
+        NUM_CLIENTS, SAMPLES_PER_CLIENT, base_config=base_cfg, seed_offset=2000)
     test_set = make_test_dataset(num_samples=500, base_config=base_cfg, seed=9999)
     print(f"Test set: {len(test_set)} samples spanning {len(CHANNEL_SCENARIOS)} scenarios.")
 
@@ -125,6 +131,14 @@ def main():
     fed_niid_time = time.perf_counter() - t0
     print(f"FedAvg non-IID wall time: {fed_niid_time:.1f}s")
 
+    # ---- 3b) FedAvg with a proper IID partition of the same pool ----
+    print("\n=== FedAvg (IID partition of the non-IID pool) ===")
+    t0 = time.perf_counter()
+    fed_piid_model, fed_piid_hist = federated_train(
+        model_factory, pooled_iid_clients, NUM_ROUNDS, LOCAL_EPOCHS, BATCH_SIZE, LR, device, eval_fn=eval_fn,
+    )
+    print(f"FedAvg pooled-IID wall time: {time.perf_counter() - t0:.1f}s")
+
     # ---- 4) Local-only (no collaboration) ----
     print("\n=== Local-only training (no collaboration) ===")
     t0 = time.perf_counter()
@@ -135,22 +149,25 @@ def main():
     print(f"Local-only wall time: {local_time:.1f}s")
 
     # ---- Plot 1: Final NMSE comparison (bar chart) ----
-    methods = ["Local-only\n(no FL)", "FedAvg\nnon-IID", "FedAvg\nIID", "Centralised\n(oracle)"]
+    methods = ["Local-only\n(no FL)", "FedAvg\nnon-IID", "FedAvg IID\n(same pool)",
+               "FedAvg IID\n(1 scenario)", "Centralised\n(oracle)"]
     nmse_vals = [
         local_hist[-1]["nmse_db"],
         fed_niid_hist[-1]["nmse_db"],
+        fed_piid_hist[-1]["nmse_db"],
         fed_iid_hist[-1]["nmse_db"],
         cent_hist[-1]["nmse_db"],
     ]
     cos_vals = [
         local_hist[-1]["cosine"],
         fed_niid_hist[-1]["cosine"],
+        fed_piid_hist[-1]["cosine"],
         fed_iid_hist[-1]["cosine"],
         cent_hist[-1]["cosine"],
     ]
-    colors = ["gray", "C1", "C2", "C0"]
+    colors = ["gray", "C1", "C2", "C4", "C0"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 5))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5))
     bars = ax1.bar(methods, nmse_vals, color=colors, edgecolor="black", linewidth=0.6)
     for bar, val in zip(bars, nmse_vals):
         ax1.text(bar.get_x() + bar.get_width() / 2, val - 0.5, f"{val:.2f} dB",
@@ -191,7 +208,9 @@ def main():
     cent_x = [e / LOCAL_EPOCHS for e in epochs_cent]
 
     ax.plot(cent_x, nmse_cent, "o-", label="Centralised (oracle)", linewidth=2, color="C0")
-    ax.plot(rounds_iid, nmse_fediid, "s-", label="FedAvg IID", linewidth=2, color="C2")
+    ax.plot([m["round"] for m in fed_piid_hist], [m["nmse_db"] for m in fed_piid_hist],
+            "d-", label="FedAvg IID (same pool)", linewidth=2, color="C2")
+    ax.plot(rounds_iid, nmse_fediid, "s--", label="FedAvg IID (1 scenario)", linewidth=1.5, color="C4")
     ax.plot(rounds_niid, nmse_fedniid, "^-", label="FedAvg non-IID", linewidth=2, color="C1")
     ax.axhline(y=local_hist[-1]["nmse_db"], linestyle="--", color="gray",
                label=f"Local-only (final = {local_hist[-1]['nmse_db']:.2f} dB)")

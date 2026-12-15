@@ -38,18 +38,47 @@ heterogeneity?* It builds the smallest defensible setup that answers it.
 
 ### Reconstruction quality — four training regimes
 
-We compare four regimes on a **mixed-scenario test set** (500 samples spanning
+We compare five regimes on a **mixed-scenario test set** (500 samples spanning
 five channel scenarios: urban-tight, urban-medium, suburban-wide, long-delay,
 wide-angle-short):
 
 ![Comparison](docs/comparison.png)
 
-| Method                 | NMSE (dB) | Cosine similarity |
-|------------------------|----------:|------------------:|
-| Local-only (no FL)     | -0.44     | 0.332             |
-| **FedAvg non-IID**     | **-2.55** | **0.646**         |
-| FedAvg IID             | -1.98     | 0.592             |
-| Centralised (oracle)   | -2.07     | 0.603             |
+| Method                      | NMSE (dB) | Cosine similarity |
+|-----------------------------|----------:|------------------:|
+| Local-only (no FL)          | -0.37     | 0.307             |
+| **FedAvg non-IID**          | **-2.54** | **0.645**         |
+| FedAvg IID (same pool)      | -2.45     | 0.637             |
+| FedAvg IID (1 scenario)     | -1.99     | 0.592             |
+| Centralised (oracle)        | -2.08     | 0.604             |
+
+> **The IID row was corrected on 2026-12-15.** An earlier version of this table
+> compared non-IID (-2.55 dB) against an "IID" arm at -1.98 dB and read the
+> 0.57 dB gap as evidence that heterogeneity costs little. That comparison was
+> confounded: `make_client_datasets(iid=True)` gives **all five clients the same
+> single scenario** (`urban_macro_medium`) while the test set spans five, so that
+> arm differed from the non-IID arm in two ways at once — how data is split
+> across clients *and* how much scenario diversity the federation sees in total.
+> It measured data diversity, not IID-ness.
+>
+> `make_iid_clients_from_pool` adds the proper control: the **same pool** the
+> non-IID clients draw from, shuffled uniformly across clients, so partitioning
+> is the only thing that differs.
+>
+> Read the direction carefully. Non-IID is **not penalised here — it is 0.09 dB
+> ahead** of the matched IID partition (-2.54 vs -2.45 dB). What the correction
+> changes is the *size* of that lead, not its sign: measured against the
+> single-scenario arm it looked like 0.55 dB, and about 84% of that was the
+> federation seeing five regimes instead of one, not heterogeneity helping.
+> A 0.09 dB lead on one seed is, in practice, **indistinguishable from no
+> difference** — which is the defensible claim: at this scale, how the data is
+> partitioned across clients barely matters. Calling it a measured penalty, or
+> a measured benefit, would both overstate one seed.
+>
+> The single-scenario arm is kept, relabelled, because it answers a different
+> and legitimate question: what if the whole federation only ever sees one
+> regime? That costs 0.46-0.55 dB, and it is the largest effect in the table
+> after local-only training.
 
 ### Convergence
 
@@ -57,17 +86,53 @@ wide-angle-short):
 
 Three observations:
 
-1. **Local-only training is 1.5-2 dB worse than any FL variant.** This is the
+1. **Local-only training is ~2 dB worse than any FL variant.** This is the
    core argument for federated CSI feedback: a single cell does not see enough
-   channel diversity to train a robust encoder/decoder pair on its own.
-2. **FedAvg converges to centralised performance.** The privacy-preserving
-   path costs essentially nothing in steady state — what you'd expect from
-   theory when local datasets are well-behaved.
-3. **Non-IID is not the disaster the FL literature sometimes suggests.** In
-   this setup FedAvg non-IID is actually slightly better than centralised,
-   which we read as ensemble-like regularisation from averaging clients with
-   different specialisations. Reproducibility across seeds is left as a
-   roadmap item.
+   channel diversity to train a robust encoder/decoder pair on its own. This is
+   the largest and most robust effect in the table.
+2. **How the data is partitioned across clients barely matters here.** Against
+   a matched IID partition, non-IID is 0.09 dB *ahead* — a difference too small
+   on one seed to call a benefit or a penalty. That is the claim the correction
+   strengthens: it now rests on a comparison where partitioning is the only
+   variable. Note the scope: five clients, equal dataset sizes, scenarios that
+   differ in spread but share a generative model. This is mild heterogeneity,
+   not the pathological label-skew that FL papers usually mean.
+3. **FedAvg beating the centralised oracle was a learning-rate artifact.**
+   Investigated on 2026-12-15 with `benchmarks/oracle_diagnosis.py`: three
+   seeds, two compute budgets, four learning rates, two weight decays. The
+   centralised arm had been run at `lr = 1e-3`, which is under-tuned for pooled
+   training. At `lr = 3e-3` it reaches **−3.355 ± 0.183 dB** against FedAvg's
+   **−2.023 ± 0.671 dB** over the same three seeds — the oracle recovers the
+   lead by **1.33 dB**.
+
+   The first hypothesis was wrong, and in the opposite direction. "Equal total
+   client-epochs" does give the centralised arm ~4.7× more sequential Adam
+   steps than any one FedAvg client path, but cutting it to a step-matched
+   11 epochs makes it *much* worse (−1.65 dB at the same best LR). It was never
+   under-trained; it was under-tuned.
+
+**Read point 3 as exploratory, not settled.** Three things stop it being a
+result:
+
+   - **Three seeds.** FedAvg's own spread over them is ±0.671 dB, wider than
+     several of the gaps being discussed. The single-seed −2.54 dB in the table
+     above sits on the favourable side of that distribution.
+   - **The centralised learning rate was selected on the test set.** That is the
+     same bias this project criticises elsewhere, reproduced here: sweeping four
+     LRs and reporting the best one makes −3.355 dB optimistic by an unknown
+     amount.
+   - **FedAvg was not tuned at all** — it ran at the fixed `lr = 1e-3`
+     throughout. So the comparison is now unfair in the *other* direction.
+
+   A defensible comparison needs both arms tuned on an independent validation
+   split and repeated over enough seeds to separate the effect from ±0.671 dB.
+   Until then the honest statement is narrow: **the published claim that FedAvg
+   beats pooled training does not survive a modest learning-rate sweep, and
+   should not be repeated.**
+
+Every number in the main table is **a single seed (42)**; the oracle
+investigation uses three. Multi-seed runs with fair hyperparameter selection
+remain the first roadmap item.
 
 ### Honest caveats
 
