@@ -6,6 +6,8 @@
 [![PyTorch 2.0+](https://img.shields.io/badge/pytorch-2.0+-orange.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![tests](https://github.com/kabNath/federated-csi-feedback/actions/workflows/tests.yml/badge.svg)](https://github.com/kabNath/federated-csi-feedback/actions/workflows/tests.yml)
+[![PyPI](https://img.shields.io/pypi/v/federated-csi-feedback.svg)](https://pypi.org/project/federated-csi-feedback/)
+[![Release](https://img.shields.io/github/v/release/kabNath/federated-csi-feedback)](https://github.com/kabNath/federated-csi-feedback/releases/latest)
 
 An end-to-end implementation of an autoencoder-based CSI feedback pipeline,
 trained with FedAvg across heterogeneous clients. Targets the 3GPP Release 18
@@ -242,6 +244,40 @@ federated-csi-feedback/
 ```
 
 ---
+
+## Install
+
+```bash
+pip install federated-csi-feedback
+```
+
+Published on PyPI as
+[`federated-csi-feedback`](https://pypi.org/project/federated-csi-feedback/);
+distributions are also attached to the
+[v0.1.0 release](https://github.com/kabNath/federated-csi-feedback/releases/tag/v0.1.0).
+
+Installing puts five commands on `PATH`. Verified from the published wheel:
+
+```bash
+$ fedcsi info --device cpu
+  parameters       : 299186
+  compression ratio: 0.1250
+  Channel scenarios  : 5
+
+$ fedcsi train --regime federated-noniid --num-clients 2 \
+    --samples-per-client 40 --rounds 2 --local-epochs 1 \
+    --test-samples 60 --seed 7 --device cpu --out-dir ck --tag smoke
+  final (single global model): NMSE=6.564 dB  cosine=0.0503
+
+$ fedcsi eval --checkpoint ck/smoke.pt --test-samples 60 --device cpu
+  NMSE       : 6.564 dB
+```
+
+`eval` rebuilds the model from the checkpoint alone and reproduces what `train`
+reported. That short run is an **install check, not a result**: at 2 clients and
+2 rounds the autoencoder has not converged, and its NMSE says nothing about the
+regimes. The results tables below come from `benchmarks/compare.py` and
+`benchmarks/fair_comparison.py` at their published settings.
 
 ## Quick start
 
